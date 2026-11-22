@@ -536,9 +536,6 @@ button.mc-share:disabled{opacity:.6;cursor:wait}
 .potw-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;flex-shrink:0}
 .potw-countdown{font-family:var(--font-mono);font-size:.7rem;color:var(--text2);white-space:nowrap}
 .potw-countdown b{color:#f5d060}
-.potw-cta{padding:8px 12px;border-radius:9px;border:1px solid #f5c84266;background:#f5c84218;color:#f5d060;font-family:var(--font-display);font-size:.72rem;font-weight:600;letter-spacing:.03em;cursor:pointer;white-space:nowrap;transition:background .15s,transform .1s}
-.potw-cta:hover{background:#f5c8422e}
-.potw-cta:active{transform:scale(.96)}
 
 /* Weekly table */
 .weekly-gain{font-family:var(--font-mono);font-size:.72rem;font-weight:700;color:#7fe6b5;background:#3ecf8e14;border:1px solid #3ecf8e44;border-radius:999px;padding:2px 8px;white-space:nowrap}
@@ -550,7 +547,6 @@ button.mc-share:disabled{opacity:.6;cursor:wait}
   .potw-av{width:58px;height:58px;border-radius:14px;font-size:1.35rem}
   .potw-name{font-size:1.05rem;white-space:normal}
   .potw-side{width:100%;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;padding-left:70px}
-  .potw-cta{font-size:.68rem;padding:7px 10px}
   .potw-crown{top:6px;right:10px;font-size:1.1rem}
   .weekly-meta{display:none}
 }
@@ -594,14 +590,6 @@ button.mc-share:disabled{opacity:.6;cursor:wait}
     <button type="button" class="ev-cta tester" onclick="openTester(event)">🧪 สมัคร Tester</button>
   </div>
   <div class="ticker" id="ticker" hidden><div class="ticker-track" id="tickerTrack"></div></div>
-</section>
-
-<section id="testerSec" hidden style="padding:0 1.5rem">
-  <details class="br-details" id="testerDetails" open>
-    <summary class="sec-head br-summary" style="padding:0"><span>ทีม Tester</span><i></i><b id="testerSub">ผ่านการคัดเลือก</b></summary>
-    <div class="tw-grid" id="testerWall"></div>
-    <div class="tw-cta-wrap"><button type="button" class="ev-cta tester" onclick="openTester(event)">🧪 สมัคร Tester รุ่นถัดไป</button></div>
-  </details>
 </section>
 
 <section id="bracketSec" hidden style="padding:0 1.5rem">
@@ -753,22 +741,6 @@ button.mc-share:disabled{opacity:.6;cursor:wait}
 .br-slot.mine{box-shadow:inset 3px 0 0 var(--accent)}
 .br-vote{background:var(--accent);color:#1a1305;border:none;border-radius:6px;padding:3px 9px;font-family:var(--font-display);font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;font-weight:600;cursor:pointer}
 .br-vote:hover{opacity:.85}
-
-/* TESTER WALL — ทำเนียบทีมผู้ทดสอบ */
-.tw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:.2rem 0 .9rem}
-.tw-card{background:linear-gradient(160deg,#7ee0ff10,#ffffff03 60%,transparent),var(--bg1);border:1px solid #7ee0ff33;border-radius:14px;padding:14px 12px;text-align:center;cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}
-.tw-card:hover{transform:translateY(-2px);border-color:#7ee0ff88;box-shadow:0 14px 30px -16px #7ee0ff88}
-.tw-av{width:52px;height:52px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;background:var(--bg3);border:2px solid #7ee0ff66;overflow:hidden;font-family:var(--font-display);font-size:1.2rem;color:var(--text2);box-shadow:0 0 0 4px #7ee0ff12}
-.tw-av img{width:100%;height:100%;object-fit:cover}
-.tw-name{font-size:.82rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tw-meta{margin-top:5px;display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap}
-.tw-since{font-size:.62rem;color:var(--text3);margin-top:5px}
-.tw-cta-wrap{padding:0 0 1rem}
-@media(max-width:768px){
-  .tw-grid{grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
-  .tw-card{padding:11px 8px}
-  .tw-av{width:44px;height:44px}
-}
 
 /* ป้าย Tester ในการ์ดผู้เล่น */
 .mc-tester-note{margin-top:10px;padding:8px 12px;border-radius:10px;background:#7ee0ff0d;border:1px solid #7ee0ff33;font-size:.7rem;color:#8fe9ff;line-height:1.5}
@@ -1164,6 +1136,10 @@ function renderPotwCard(){
   const sec=document.getElementById('potwSec');
   const card=document.getElementById('potwCard');
   if(!sec||!card) return;
+  if(activeMode!=='weekly'){
+    sec.hidden=true; card.innerHTML=''; potwFeatured=null; potwCountdownEnd=null;
+    return;
+  }
   const current=weeklyLeaderboard[0];
   const previous=weeklyPrevLeaderboard[0];
   const entry=current||previous;
@@ -1172,10 +1148,10 @@ function renderPotwCard(){
     const range=formatWeekRange(weeklyWeekStart,weeklyWeekEnd);
     potwFeatured=null;
     potwCountdownEnd=weeklyWeekEnd;
-    card.onclick=()=>setMode('weekly');
-    card.onkeydown=e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setMode('weekly'); } };
-    card.setAttribute('role','button');
-    card.setAttribute('tabindex','0');
+    card.onclick=null;
+    card.onkeydown=null;
+    card.removeAttribute('role');
+    card.removeAttribute('tabindex');
     card.innerHTML=`
       <div class="potw-crown">👑</div>
       <div class="potw-av">?</div>
@@ -1190,7 +1166,6 @@ function renderPotwCard(){
       </div>
       <div class="potw-side">
         <div class="potw-countdown" id="potwCountdown"></div>
-        <button type="button" class="potw-cta" onclick="event.stopPropagation();setMode('weekly')">ดูอันดับ Weekly →</button>
       </div>`;
     sec.hidden=false;
     updatePotwCountdown();
@@ -1232,7 +1207,6 @@ function renderPotwCard(){
     </div>
     <div class="potw-side">
       <div class="potw-countdown" id="potwCountdown"></div>
-      <button type="button" class="potw-cta" onclick="event.stopPropagation();setMode('weekly')">ดูอันดับ Weekly →</button>
     </div>`;
   card.setAttribute('role','button');
   card.setAttribute('tabindex','0');
@@ -1443,52 +1417,8 @@ function openPlayerCard(pid){
   if(p) openModal(p.id,...computeRankAndPts(p));
 }
 
-// tier สูงสุดของผู้เล่น (ใช้แสดงในทำเนียบ Tester)
-function bestTierOf(pid){
-  let best=null;
-  for(const t of tiers){
-    if(t.player_id!==pid) continue;
-    if(best===null||tierScore(t.tier_type)<tierScore(best)) best=t.tier_type;
-  }
-  return best;
-}
-
-// ทำเนียบทีม Tester — แสดงเฉพาะเมื่อมีคนที่ได้ยศแล้ว
-function renderTesterWall(){
-  const sec=document.getElementById('testerSec');
-  const wall=document.getElementById('testerWall');
-  if(!sec||!wall) return;
-  const list=players.filter(p=>testerInfo(p)).sort((a,b)=>{
-    const ta=testerInfo(a)||{}, tb=testerInfo(b)||{};
-    const ga=ta.gen??999, gb=tb.gen??999;
-    if(ga!==gb) return ga-gb;
-    const da=Date.parse(ta.since||'')||0, db=Date.parse(tb.since||'')||0;
-    if(da!==db) return da-db;
-    return String(a.name||'').localeCompare(String(b.name||''),'th');
-  });
-  if(!list.length){ sec.hidden=true; wall.innerHTML=''; return; }
-  sec.hidden=false;
-  const sub=document.getElementById('testerSub');
-  if(sub) sub.textContent=`${list.length} คน · ผ่านการคัดเลือก`;
-  wall.innerHTML=list.map(p=>{
-    const t=testerInfo(p);
-    const avUrl=/^https?:\/\//i.test(String(p.avatar||''))?p.avatar:'';
-    const av=avUrl
-      ?`<img src="${esc(avUrl)}" alt="${esc(p.name)}" loading="lazy" onerror="this.style.display='none'">`
-      :esc((p.name?.[0]||'?').toUpperCase());
-    const tier=bestTierOf(p.id);
-    return `<div class="tw-card" onclick="openPlayerCard(${jsArg(p.id)})" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPlayerCard(${jsArg(p.id)})}">
-      <div class="tw-av">${av}</div>
-      <div class="tw-name">${esc(p.name)}</div>
-      <div class="tw-meta">${testerChipHtml(p)}${tier?`<span class="tier-mini ${TIER_CLASS[tier]||'t-F'}">${tier}</span>`:''}</div>
-      ${t.since?`<div class="tw-since">เข้าร่วม ${fmtDateTh(t.since)}</div>`:''}
-    </div>`;
-  }).join('');
-}
-
 function render(){
   updateBanner();
-  renderTesterWall();
   renderPotwCard();
   const tb=document.getElementById('tableBody');
   if(tb){ tb.removeAttribute('aria-busy'); tb.removeAttribute('aria-label'); }
