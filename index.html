@@ -6,6 +6,11 @@
 <title>AVEN TIER — Tier List</title>
 <meta name="description" content="AVEN TIER — ดูอันดับ Free Fire Tier List แนวตั้งของผู้เล่นทุกโหมด ค้นหาผู้เล่นด้วยชื่อหรือ UID และดู Tier ล่าสุด">
 <link rel="canonical" href="https://aventier.vercel.app/">
+<link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:site_name" content="AVEN TIER">
+<meta property="og:locale" content="th_TH">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AVEN TIER","alternateName":"AVEN TIER — Free Fire Tier List","url":"https://aventier.vercel.app/","inLanguage":"th","publisher":{"@type":"Organization","name":"AVEN TIER","url":"https://aventier.vercel.app/"}}</script>
 <meta property="og:title" content="AVEN TIER — Tier List">
 <meta property="og:description" content="🏆 Free Fire Tier List Ranking — ดูอันดับแนวตั้งของผู้เล่น AVEN TIER">
 <meta property="og:type" content="website">
@@ -519,6 +524,7 @@ button.mc-share:disabled{opacity:.6;cursor:wait}
 </style>
 </head>
 <body>
+<noscript><div style="max-width:880px;margin:0 auto;padding:24px 20px;font-family:sans-serif;color:#f4f5f9;background:#08090d"><h1 style="font-family:sans-serif">AVEN TIER — Free Fire Tier List</h1><p style="color:#8d93a8">หน้านี้ต้องเปิด JavaScript เพื่อดูตารางอันดับแบบโต้ตอบ</p><p><a href="/rankings" style="color:#f2b93e">ดูอันดับทั้งหมด</a> · <a href="/sitemap.xml" style="color:#f2b93e">Sitemap</a></p></div></noscript>
 <div class="poster" id="poster" onclick="closePoster()"><img alt="โปสเตอร์" onerror="closePoster()"><button type="button" class="ev-btn" style="height:42px">เข้าสู่เว็บ →</button></div>
 <div class="scroll-progress" id="scrollProg"></div>
 
@@ -527,7 +533,7 @@ button.mc-share:disabled{opacity:.6;cursor:wait}
     <div class="logo-text"><span>AVEN</span> TIER</div>
   </div>
   <div class="nav-center">
-    <a class="nav-link" href="#" id="rankingsLink">Rankings</a>
+    <a class="nav-link" href="/rankings" id="rankingsLink">Rankings</a>
     <a class="nav-link" href="#" target="_blank" rel="noopener" id="discordLink">Discord</a>
     <a class="nav-link" href="#" id="eventLink" onclick="openEvent(event)">Event</a>
     <a class="nav-link" href="#" id="testerLink" onclick="openTester(event)">Tester</a>
@@ -1750,7 +1756,7 @@ async function drawCardCanvas(d){
   c.fillStyle='#f2b93e'; c.font=`600 26px ${FONT_DISPLAY}`;
   c.fillText('AVEN TIER · LEADERBOARD',CARD_W/2,CARD_H-70);
   c.fillStyle='#4d5268'; c.font=`500 18px ${FONT_MONO}`;
-  c.fillText(d.uid&&!d.temp?`${SHARE_BASE_URL}?p=${d.uid}`:location.host,CARD_W/2,CARD_H-36);
+  c.fillText(d.uid&&!d.temp?`${location.origin}/p/${d.uid}`:location.host,CARD_W/2,CARD_H-36);
   return cv;
 }
 
@@ -1763,7 +1769,7 @@ async function shareCard(btn){
     const blob=await cardBlobPromise;
     const fileName=`${(d.name||'player').replace(/[\\/:*?"<>|\s]+/g,'_')}-card.png`;
     const file=new File([blob],fileName,{type:'image/png'});
-    const link=!d.temp&&d.uid?`${SHARE_BASE_URL}?p=${encodeURIComponent(d.uid)}`:'';
+    const link=!d.temp&&d.uid?`${location.origin}/p/${encodeURIComponent(d.uid)}`:'';
 
     // มือถือ: เปิดหน้าต่างแชร์ของระบบ
     if(navigator.canShare&&navigator.canShare({files:[file]})){
@@ -1798,7 +1804,11 @@ function openFromUrl(){
   const uid=new URLSearchParams(location.search).get('p');
   if(!uid||!/^\d{1,20}$/.test(uid)) return;
   const p=players.find(x=>String(x.uid)===uid);
-  if(p) openModal(p.id, ...computeRankAndPts(p));
+  if(p){
+    const cl=document.querySelector('link[rel=canonical]');
+    if(cl) cl.href=`${location.origin}/p/${uid}`;
+    openModal(p.id, ...computeRankAndPts(p));
+  }
 }
 
 function copyUid(btn,uid){
@@ -2155,5 +2165,6 @@ async function confirmEvent(){
   }
 }
 </script>
+<script defer src="/_vercel/insights/script.js"></script>
 </body>
 </html>

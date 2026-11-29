@@ -1,6 +1,18 @@
 {
   "rewrites": [
     {
+      "source": "/p/:uid",
+      "destination": "/api/player?uid=:uid"
+    },
+    {
+      "source": "/rankings",
+      "destination": "/api/rankings"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
       "source": "/admin",
       "destination": "/admin.html"
     },

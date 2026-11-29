@@ -39,6 +39,7 @@ function page({ title, description, image, url }) {
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${esc(image)}">
+<link rel="canonical" href="${esc(url)}">
 <meta http-equiv="refresh" content="0;url=${esc(url)}">
 </head>
 <body><a href="${esc(url)}">${esc(title)}</a></body>
@@ -47,7 +48,7 @@ function page({ title, description, image, url }) {
 
 export default async function handler(req, res) {
   const uid = String(req.query.p || '');
-  const pageUrl = `${SITE}/?p=${encodeURIComponent(uid)}`;
+  const pageUrl = `${SITE}/p/${encodeURIComponent(uid)}`;
   const fallback = {
     title: 'AVEN TIER — Tier List',
     description: 'ดูอันดับแนวตั้งของผู้เล่น AVEN TIER',
