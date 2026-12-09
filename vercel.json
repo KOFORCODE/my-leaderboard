@@ -1,4 +1,18 @@
 {
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "p",
+          "value": "(?<p>\\d{1,20})"
+        }
+      ],
+      "destination": "/p/:p?p=",
+      "statusCode": 301
+    }
+  ],
   "rewrites": [
     {
       "source": "/p/:uid",
@@ -13,27 +27,27 @@
       "destination": "/api/sitemap"
     },
     {
-      "source": "/admin",
-      "destination": "/admin.html"
+      "source": "/sitemap-:page.xml",
+      "destination": "/api/sitemap?page=:page"
     },
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "query",
-          "key": "p",
-          "value": "(?<p>\\d{1,20})"
-        },
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": "(?i).*(discordbot|facebookexternalhit|twitterbot|telegrambot|slackbot|linkedinbot|whatsapp|instagram|line-|skypeuripreview|embedly|pinterest).*"
-        }
-      ],
-      "destination": "/api/share?p=:p"
+      "source": "/admin",
+      "destination": "/admin.html"
     }
   ],
   "headers": [
+    {
+      "source": "/admin",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
+    {
+      "source": "/admin.html",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [
