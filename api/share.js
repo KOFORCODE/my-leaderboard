@@ -1,100 +1,94 @@
-// /api/share.js
-// Vercel Serverless Function: คืน HTML ที่มี og:tags ของผู้เล่นคนเดียว
-// เรียกเฉพาะตอนที่ crawler ของแอปแชท (Discord, IG, LINE ฯลฯ) มาขอพรีวิวลิงก์ ?p=<uid>
-// (ดู rewrite ใน vercel.json) คนทั่วไปที่เปิดลิงก์จะได้หน้า index.html ปกติ
-// ใช้ anon key เดียวกับหน้าเว็บ (เป็นค่าสาธารณะอยู่แล้ว) และอ่านเฉพาะตารางที่หน้าเว็บอ่านอยู่แล้ว
+// api/sitemap.js
+// sitemap.xml แบบ dynamic — เฉพาะผู้เล่นที่มี Tier อย่างน้อย 1 รายการ
+// - lastmod ต่อ URL จาก tier_history (ถ้าไม่มีก็ไม่ใส่)
+// - ถ้าจำนวน URL เกิน 5,000 จะตอบเป็น sitemap index -> /sitemap-N.xml
+// - ไม่ใส่ changefreq/priority (Google ไม่ใช้แล้ว)
 
-const SUPABASE_URL = 'https://qfdtnfhcdxucckxakrgu.supabase.co';
-const SUPABASE_ANON = 'sb_publishable_XGA4PQ3GY1LpEmSSRTyONg_2ogqR06G';
-const SITE = 'https://aventier.vercel.app';
-const DEFAULT_IMAGE = 'https://i.postimg.cc/pX75NqQp/333407178686439927.jpg';
-const TIER_SCORE = {'S':100,'A+':85,'A':75,'A-':65,'B+':54,'B':46,'B-':38,'C+':30,'C':25,'C-':20,'D+':16,'D':13,'D-':10,'F':0};
+import { SITE, allRows } from './_seo.js';
 
-function esc(v) {
-  return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PER_FILE = 5000; // จำนวน URL สูงสุดต่อไฟล์ (ต่ำกว่าเพดาน 50,000 ของ Google)
+
+function lastmodTag(value) {
+  const day = String(value || '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? `<lastmod>${day}</lastmod>` : '';
 }
 
-async function sb(path) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-    headers: { apikey: SUPABASE_ANON, Authorization: `Bearer ${SUPABASE_ANON}` },
-  });
-  if (!r.ok) throw new Error(`Supabase ${r.status}`);
-  return r.json();
+function urlset(urls) {
+  const items = urls.map(u => `<url><loc>${u.loc}</loc>${lastmodTag(u.lastmod)}</url>`);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${items.join('\n')}
+</urlset>`;
 }
 
-function page({ title, description, image, url }) {
-  return `<!DOCTYPE html>
-<html lang="th">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(description)}">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(description)}">
-<meta property="og:type" content="website">
-<meta property="og:url" content="${esc(url)}">
-<meta property="og:image" content="${esc(image)}">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${esc(title)}">
-<meta name="twitter:description" content="${esc(description)}">
-<meta name="twitter:image" content="${esc(image)}">
-<link rel="canonical" href="${esc(url)}">
-<meta http-equiv="refresh" content="0;url=${esc(url)}">
-</head>
-<body><a href="${esc(url)}">${esc(title)}</a></body>
-</html>`;
+function sitemapIndex(totalPages) {
+  const items = [];
+  for (let i = 1; i <= totalPages; i++) {
+    items.push(`<sitemap><loc>${SITE}/sitemap-${i}.xml</loc></sitemap>`);
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${items.join('\n')}
+</sitemapindex>`;
+}
+
+function sendXml(res, xml) {
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+  return res.status(200).send(xml);
 }
 
 export default async function handler(req, res) {
-  const uid = String(req.query.p || '');
-  const pageUrl = `${SITE}/p/${encodeURIComponent(uid)}`;
-  const fallback = {
-    title: 'AVEN TIER — Tier List',
-    description: 'ดูอันดับแนวตั้งของผู้เล่น AVEN TIER',
-    image: DEFAULT_IMAGE,
-    url: SITE + '/',
-  };
-
-  res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
-  // rewrite เลือกตาม User-Agent -> ต้องบอก CDN ให้แยก cache ตาม UA ด้วย
-  res.setHeader('Vary', 'User-Agent');
-
-  if (!/^\d{1,20}$/.test(uid)) {
-    return res.status(200).send(page(fallback));
-  }
-
   try {
-    const players = await sb(`players?uid=eq.${uid}&select=id,name,region,badge,avatar,uid&limit=1`);
-    const p = players?.[0];
-    if (!p) {
-      return res.status(200).send(page(fallback));
+    const [players, tierRows, historyRows] = await Promise.all([
+      allRows('players', 'id,uid', 'uid'),
+      allRows('player_tiers', 'player_id', 'player_id'),
+      allRows('tier_history', 'player_id,changed_at', 'changed_at.desc').catch(() => []),
+    ]);
+
+    const withTier = new Set((tierRows || []).map(t => String(t.player_id)));
+
+    // tier_history ถูกเรียงจากใหม่ไปเก่า: ครั้งแรกที่เจอผู้เล่น = lastmod ล่าสุด
+    const lastmodByPlayer = new Map();
+    for (const h of historyRows || []) {
+      const pid = String(h.player_id);
+      if (!lastmodByPlayer.has(pid)) lastmodByPlayer.set(pid, h.changed_at);
     }
 
-    const [modes, tiers] = await Promise.all([
-      sb('modes?select=id,include_in_overall'),
-      sb(`player_tiers?player_id=eq.${encodeURIComponent(p.id)}&select=mode_id,tier_type`),
-    ]);
-    const overallIds = new Set((modes || []).filter(m => m.include_in_overall).map(m => m.id));
-    const points = (tiers || [])
-      .filter(t => overallIds.has(t.mode_id))
-      .reduce((sum, t) => sum + (TIER_SCORE[t.tier_type] || 0), 0);
+    const urls = [
+      { loc: `${SITE}/` },
+      { loc: `${SITE}/rankings` },
+    ];
+    const seen = new Set(urls.map(u => u.loc));
 
-    const parts = [`Overall ${points} pts`];
-    if (p.badge) parts.push(p.badge);
-    if (p.region) parts.push(p.region);
+    for (const p of players || []) {
+      const uid = String(p.uid ?? '');
+      if (!/^\d{1,20}$/.test(uid)) continue;
+      if (!withTier.has(String(p.id))) continue;
+      const loc = `${SITE}/p/${encodeURIComponent(uid)}`;
+      if (seen.has(loc)) continue; // กัน UID ซ้ำ
+      seen.add(loc);
+      urls.push({ loc, lastmod: lastmodByPlayer.get(String(p.id)) });
+    }
 
-    const image = /^https:\/\//i.test(String(p.avatar || '')) ? p.avatar : DEFAULT_IMAGE;
+    const totalPages = Math.max(1, Math.ceil(urls.length / PER_FILE));
+    const rawPage = req.query && req.query.page;
+    const asked = rawPage != null && String(rawPage).trim() !== '';
 
-    return res.status(200).send(page({
-      title: `${p.name} · AVEN TIER`,
-      description: `${parts.join(' · ')} | ดูอันดับและ Tier ของผู้เล่น AVEN TIER`,
-      image,
-      url: pageUrl,
-    }));
+    if (asked) {
+      const page = Number(rawPage);
+      if (!Number.isInteger(page) || page < 1 || page > totalPages) {
+        return res.redirect(301, `${SITE}/sitemap.xml`);
+      }
+      const chunk = urls.slice((page - 1) * PER_FILE, page * PER_FILE);
+      return sendXml(res, urlset(chunk));
+    }
+
+    if (totalPages === 1) return sendXml(res, urlset(urls));
+    return sendXml(res, sitemapIndex(totalPages));
   } catch (e) {
-    // ดึงข้อมูลไม่ได้ก็ยังคืนหน้าปกติ ให้พรีวิวใช้ค่าเริ่มต้นแทนที่จะพัง
-    return res.status(200).send(page({ ...fallback, url: pageUrl }));
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(502).send('sitemap unavailable');
   }
 }
