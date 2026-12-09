@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AVEN TIER">
+  <rect width="64" height="64" rx="14" fill="#08090d"/>
+  <rect x="5" y="5" width="54" height="54" rx="10.5" fill="none" stroke="#e8b84b" stroke-width="2.5"/>
+  <path fill-rule="evenodd" d="M32 18 45 46h-6l-2.4-5.4h-9.2L25 46h-6zM32 30l-2.8 6h5.6z" fill="#e8b84b"/>
+</svg>
