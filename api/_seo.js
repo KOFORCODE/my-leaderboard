@@ -32,7 +32,7 @@ async function sb(path) {
 }
 
 // ดึงทุกแถวแบบแบ่งหน้า (Supabase จำกัดจำนวนแถวต่อ request)
-async function allRows(table, select, order) {
+export async function allRows(table, select, order) {
   const out = [];
   const size = 1000;
   for (let page = 0; page < 20; page++) {
@@ -72,6 +72,16 @@ export async function getLeaderboard() {
   const rank = new Map(ranked.map((p, i) => [p.id, i + 1]));
 
   return { modes, players, tiers, ranked, score, rank, tiersByPlayer, overallIds };
+}
+
+// ประวัติการเปลี่ยน Tier ล่าสุดของผู้เล่น (คอลัมน์จริง: player_id, mode_id, old_tier, new_tier, changed_at)
+export async function getLatestTierChange(playerId) {
+  try {
+    const rows = await sb(`tier_history?player_id=eq.${encodeURIComponent(String(playerId))}&select=mode_id,old_tier,new_tier,changed_at&order=changed_at.desc&limit=1`);
+    return Array.isArray(rows) && rows.length ? rows[0] : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 const TIER_CSS = `
@@ -131,6 +141,11 @@ tr:hover td{background:#ffffff05}
 .foot{max-width:880px;margin:0 auto;padding:0 20px 44px;color:#4d5268;font-size:13px;text-align:center}
 .foot a{color:#8d93a8}
 .empty{text-align:center;color:#4d5268;padding:40px 0}
+.pager{display:flex;justify-content:space-between;gap:12px;margin-top:16px;font-size:14px;font-weight:600}
+.pager a,.pager span{padding:9px 14px;border-radius:10px;border:1px solid #ffffff18;background:#1f2330}
+.pager a{color:#f2b93e}
+.pager a:hover{text-decoration:none;filter:brightness(1.15)}
+.pager span{color:#4d5268}
 @media(max-width:560px){h1{font-size:24px}.stats{grid-template-columns:repeat(3,1fr);gap:6px}.stat b{font-size:18px}}
 `;
 
@@ -159,7 +174,7 @@ export function layout({ title, description, canonical, image, jsonld = '', body
 <meta name="theme-color" content="#e8b84b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
 <style>${BASE_CSS}${TIER_CSS}</style>
 ${jsonld}
 </head>
