@@ -720,14 +720,252 @@ button.mc-share:hover{background:#38bdf838}
 @keyframes flakeFall{to{transform:translate3d(var(--drift,0),112vh,0) rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.xmas-snow{display:none}}
 </style>
+
+<style>
+/* =====================================================================
+   CHRISTMAS THEME
+   เปิด/ปิดทั้งธีมได้ที่ <body class="christmas">
+   สีหลักทั้งหมดรวมไว้ใน :root ด้านล่าง — ลบ class ออกเพื่อกลับธีมเดิม
+   ===================================================================== */
+:root{
+  --xmas-red:#DC2626;
+  --xmas-red-dark:#991B1B;
+  --xmas-gold:#FBBF24;
+  --xmas-gold-deep:#F59E0B;
+  --xmas-green:#15803D;
+  --xmas-green-dark:#166534;
+  --xmas-blue:#38BDF8;
+  --xmas-cream:#FFF7E6;
+  --xmas-wire:#FBBF2455;
+}
+
+body.christmas{
+  --accent:var(--xmas-gold);
+  --accent2:var(--xmas-gold-deep);
+  --accent-soft:#FBBF2418;
+  background-color:var(--bg0);
+  background-image:
+    radial-gradient(1.2px 1.2px at 40px 50px, #FDE68A77 50%, transparent 52%),
+    radial-gradient(1.1px 1.1px at 155px 125px, #FCA5A577 50%, transparent 52%),
+    radial-gradient(900px 520px at 50% -14%, #DC262626, transparent 60%),
+    radial-gradient(680px 420px at 88% 68%, #15803D14, transparent 66%),
+    radial-gradient(620px 380px at 8% 82%, #F59E0B10, transparent 66%),
+    linear-gradient(180deg,#071324 0%,#0a1a2e 48%,#0d2137 100%);
+  background-size:300px 300px,300px 300px,auto,auto,auto,auto;
+  background-repeat:repeat,repeat,no-repeat,no-repeat,no-repeat,no-repeat;
+  background-attachment:fixed,fixed,fixed,fixed,fixed,scroll;
+}
+
+body.christmas nav{background:linear-gradient(180deg,#0a1a2ef2,#0a1a2ed9);border-bottom-color:#FBBF2433;overflow:visible}
+body.christmas nav::after{display:none}
+
+/* ---------- String lights:水滴形圣诞灯泡 ---------- */
+.xmas-lights{display:none}
+body.christmas .xmas-lights{
+  position:absolute;left:0;right:0;bottom:-14px;height:20px;padding:0 4px;
+  display:flex;align-items:flex-start;justify-content:space-around;
+  pointer-events:none;z-index:52;
+}
+.xmas-lights::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--xmas-wire) 8%,#FBBF2477 50%,var(--xmas-wire) 92%,transparent);
+}
+.xmas-lights span{
+  width:8px;height:11px;margin-top:1px;position:relative;flex:0 0 auto;
+  border-radius:50% 50% 0 50%;
+  background:radial-gradient(circle at 34% 28%,#fff 0 18%,var(--bulb,var(--xmas-red)) 55%,color-mix(in srgb,var(--bulb,var(--xmas-red)) 72%,#000) 100%);
+  transform:rotate(45deg);
+  box-shadow:0 0 7px var(--bulb,var(--xmas-red)),0 0 16px color-mix(in srgb,var(--bulb,var(--xmas-red)) 70%,transparent);
+  animation:xmasBulb 3.6s ease-in-out infinite;
+  animation-delay:var(--d,0s);
+  opacity:.85;
+}
+.xmas-lights span:nth-child(4n+1){--bulb:#EF4444;--d:0s}
+.xmas-lights span:nth-child(4n+2){--bulb:#22C55E;--d:-.65s}
+.xmas-lights span:nth-child(4n+3){--bulb:#FBBF24;--d:-1.3s}
+.xmas-lights span:nth-child(4n+4){--bulb:#38BDF8;--d:-1.95s}
+@keyframes xmasBulb{
+  0%,100%{opacity:.45;filter:brightness(.78)}
+  42%{opacity:1;filter:brightness(1.45)}
+  62%{opacity:.85;filter:brightness(1.12)}
+}
+
+/* ---------- Santa hat (logo + crown) ---------- */
+.santa-hat{display:none;pointer-events:none;overflow:visible}
+.holly{display:none}
+body.christmas .santa-hat,body.christmas .holly{display:block}
+.santa-hat .sh-red{fill:var(--xmas-red,#DC2626)}
+.santa-hat .sh-white{fill:#fff}
+.santa-hat .sh-shade{fill:#00000022}
+body.christmas .logo{position:relative}
+body.christmas .logo-hat{
+  position:absolute;left:-15px;top:-14px;width:32px;height:25px;z-index:3;
+  transform:rotate(-14deg);filter:drop-shadow(0 2px 3px #0008);
+  animation:hatBob 4.5s ease-in-out infinite;
+}
+@keyframes hatBob{0%,100%{transform:rotate(-14deg) translateY(0)}50%{transform:rotate(-9deg) translateY(-2px)}}
+body.christmas .crown-hat{
+  position:absolute;left:50%;top:-21px;width:31px;height:24px;
+  transform:translateX(-50%) rotate(9deg);
+  filter:drop-shadow(0 2px 3px #0008) drop-shadow(0 0 6px #F59E0B88);
+}
+
+/* ---------- Holly on the title ---------- */
+body.christmas .banner-title-wrap{position:relative;display:flex;align-items:center;justify-content:center;gap:10px}
+body.christmas .holly{width:34px;height:26px;flex:none;filter:drop-shadow(0 2px 4px #0009)}
+body.christmas .holly-l{transform:rotate(-8deg)}
+body.christmas .holly-r{transform:scaleX(-1) rotate(-8deg)}
+body.christmas .holly .hl{fill:var(--xmas-green,#15803D)}
+body.christmas .holly .hr{fill:var(--xmas-red,#DC2626)}
+body.christmas .banner-title span{background:linear-gradient(90deg,#FFF7E6,#FBBF24 52%,#F59E0B);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+body.christmas .bstat b{background:linear-gradient(180deg,#FFF7E6,#FBBF24);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+body.christmas .sec-head::before{background:radial-gradient(circle at 35% 30%,#fff,#DC2626);box-shadow:0 0 10px #EF4444}
+body.christmas .sec-head i{background:linear-gradient(90deg,#FBBF2466,#DC262640,transparent)}
+body.christmas #secCount::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#22C55E;box-shadow:0 0 6px #22C55E;margin-right:6px;vertical-align:middle}
+body.christmas .site-foot::before{background:linear-gradient(90deg,transparent,#DC262666,#FBBF2466,transparent)}
+body.christmas .logo::after{color:#FFF7E6;text-shadow:0 0 10px #FBBF24,0 0 20px #F59E0B66}
+
+/* ---------- Selected tab + signup buttons ---------- */
+body.christmas .nav-link:hover{color:#FDE68A;background:#FBBF2410}
+body.christmas .tab-btn:hover{color:#FFF7E6;background:#FBBF240D;border-color:#FBBF2433}
+body.christmas .tab-btn.active{
+  color:var(--xmas-cream);
+  background:linear-gradient(135deg,var(--xmas-red),var(--xmas-red-dark));
+  border:1px solid var(--xmas-gold);
+  box-shadow:0 8px 22px -10px #DC2626,inset 0 1px 0 #ffffff55,0 0 0 1px #FBBF2433;
+}
+body.christmas .ev-cta{
+  border:1px solid var(--xmas-gold);
+  background:linear-gradient(135deg,var(--xmas-red),var(--xmas-red-dark));
+  color:var(--xmas-cream);
+  box-shadow:0 8px 24px -12px #DC2626,inset 0 1px 0 #ffffff40;
+}
+body.christmas .ev-cta:hover{filter:brightness(1.1);box-shadow:0 10px 26px -10px #EF4444,inset 0 1px 0 #ffffff55}
+body.christmas .ev-cta.tester{
+  border-color:#86EFAC;
+  background:linear-gradient(135deg,var(--xmas-green),var(--xmas-green-dark));
+  color:#F0FFF4;
+  box-shadow:0 8px 24px -12px #15803D,inset 0 1px 0 #ffffff33;
+}
+body.christmas .ev-cta.tester:hover{box-shadow:0 10px 26px -10px #22C55E,inset 0 1px 0 #ffffff44}
+
+/* ---------- #1 podium: warm Christmas gold ---------- */
+body.christmas .pod.p1{
+  background:linear-gradient(180deg,#F59E0B30,#FBBF2410 56%,transparent),rgba(40,28,10,.55);
+  border-color:var(--xmas-gold);
+  box-shadow:0 0 0 1px #FBBF2440,0 18px 46px -18px #000,0 0 34px -6px #F59E0BAA,inset 0 1px 0 #FFF3C6AA;
+}
+body.christmas .pod.p1:hover{
+  box-shadow:0 20px 48px -18px #000,0 0 42px -4px #FBBF24CC,inset 0 1px 0 #FFF3C6CC;
+}
+body.christmas .pod.p1 .pod-av:not(.locked){
+  border:2px solid var(--xmas-gold);
+  box-shadow:0 0 20px -3px #F59E0B;
+}
+body.christmas .pod.p1 .pod-rank{
+  background:linear-gradient(135deg,#FDE68A,#F59E0B);color:#3B2300;
+  box-shadow:0 0 14px -2px #FBBF24AA;
+}
+body.christmas .pod.p1 .pod-name{color:#FFE8A3}
+body.christmas .pod.p1 .pod-pts{color:#FCD34D}
+body.christmas .pod-crown{filter:drop-shadow(0 0 8px #F59E0B)}
+
+/* #1 row in the list also gets the warm gold glow */
+body.christmas .t-row.r1{
+  border-color:#FBBF2466;
+  background:linear-gradient(90deg,#F59E0B1f,#FBBF2408),linear-gradient(160deg,#ffffff0d,#ffffff03 55%,transparent),var(--bg1);
+  box-shadow:inset 0 1px 0 #ffffff18,0 10px 30px -16px #F59E0B88;
+}
+body.christmas .t-row.r1:hover{border-color:#FBBF24;box-shadow:0 16px 38px -16px #000,0 0 0 1px #FBBF2455,0 0 26px -8px #F59E0B99}
+
+/* ---------- Coordinated snow caps ---------- */
+body.christmas .pod::before{
+  height:14px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='14' viewBox='0 0 200 14'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23f1f7ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 0H200V5C188 12 178 3 166 6C154 9 144 3 132 6C120 9 110 3 98 6C86 9 76 3 64 6C52 9 42 3 30 6C18 9 8 4 0 5Z' fill='url(%23s)'/%3E%3C/svg%3E");
+  background-size:180px 14px;
+  filter:drop-shadow(0 2px 3px #dbeafe99);
+}
+body.christmas .pod.p1::before{height:15px;background-size:180px 15px;filter:drop-shadow(0 2px 3px #FBBF2466)}
+body.christmas .pod.p1::after{display:none}
+
+/* delicate snow on the search box */
+body.christmas .search-wrap::after{
+  content:'';position:absolute;top:-3px;left:12%;right:14%;height:7px;z-index:2;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='7' viewBox='0 0 70 7'%3E%3Cpath d='M0 0H70V2C62 5 56 1 48 3C40 5 34 1 26 3C18 5 12 1 4 3C2 3.5 1 3 0 3Z' fill='%23ffffff' fill-opacity='.92'/%3E%3C/svg%3E") repeat-x;
+  background-size:70px 7px;
+  filter:drop-shadow(0 1px 1px #0007);opacity:.92;
+}
+
+/* ---------- Ticker: robust nowrap on narrow screens ---------- */
+body.christmas .ticker{max-width:100%;overflow:hidden;isolation:isolate}
+body.christmas .ticker-track{display:flex;flex-wrap:nowrap;align-items:center;width:max-content;min-width:max-content}
+body.christmas .tick-item{display:inline-flex;flex:0 0 auto;align-items:center;gap:6px;white-space:nowrap;margin-right:22px}
+body.christmas .tick-item b,body.christmas .tick-item .tick-mode{white-space:nowrap}
+body.christmas .tick-item .tier-mini{flex:none}
+body.christmas .tick-item::after{flex:none;margin-left:6px;color:#FBBF24;opacity:.85}
+
+/* ---------- Snowfall: fine + softly blurred, slow ---------- */
+body.christmas .xmas-snow.far .xmas-flake{filter:blur(.6px);box-shadow:0 0 4px #FEF3C755}
+body.christmas .xmas-snow.near .xmas-flake{filter:blur(1.5px);box-shadow:0 0 9px #FFF7E6AA}
+
+/* ---------- First-screen breathing room ---------- */
+body.christmas .banner{padding:1.15rem 1.5rem .55rem}
+body.christmas .banner-title{font-size:clamp(1.5rem,3vw,2.1rem);line-height:1.18}
+body.christmas .banner-sub{margin-top:8px}
+body.christmas .banner-stats{margin-top:.85rem;gap:11px}
+body.christmas .bstat{padding:8px 16px;border-color:#FBBF2433}
+body.christmas .ticker{margin:.9rem 0 .15rem}
+body.christmas main{padding-top:.95rem}
+body.christmas .podium{margin-bottom:1.15rem}
+body.christmas .sec-head{margin-top:1.05rem}
+
+body.christmas .search-wrap input:focus{border-color:#FBBF2488;box-shadow:0 0 0 3px #FBBF241A}
+body.christmas .search-wrap .search-btn{background:#FBBF241F;color:#FBBF24}
+body.christmas .search-wrap .search-btn:hover{background:#FBBF2438}
+body.christmas .to-top{border-color:#FBBF2466;color:#FDE68A}
+body.christmas .to-top:hover{background:#FBBF241F}
+body.christmas .scroll-progress{background:linear-gradient(90deg,#DC2626,#FBBF24,#15803D);box-shadow:0 0 10px #F59E0B66}
+body.christmas .ripple-circle{background:radial-gradient(circle,#FBBF244A 0%,#FBBF2400 70%)}
+body.christmas ::selection{background:#DC262655;color:#fff}
+
+@media(max-width:768px){
+  body.christmas .banner{padding:.85rem .9rem .35rem}
+  body.christmas .banner-title{font-size:1.32rem}
+  body.christmas .banner-sub{font-size:.72rem;margin-top:5px}
+  body.christmas .banner-stats{margin-top:.65rem;gap:7px}
+  body.christmas .bstat{padding:6px 11px}
+  body.christmas .ticker{margin:.75rem 0 .15rem;padding:8px 0}
+  body.christmas main{padding-top:.8rem}
+  body.christmas .podium{gap:7px;margin-bottom:.95rem}
+  body.christmas .sec-head{margin:1rem auto .5rem}
+  body.christmas .banner-title-wrap{gap:6px}
+  body.christmas .holly{width:24px;height:19px}
+  body.christmas .logo-hat{width:27px;height:21px;left:-12px;top:-12px}
+  body.christmas .tick-item{font-size:.72rem;gap:5px;margin-right:18px}
+  body.christmas .tick-item::after{margin-left:4px}
+  body.christmas .xmas-lights span{width:7px;height:10px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .xmas-lights span,
+  body.christmas .logo-hat,
+  body.christmas .banner-title span{animation:none!important}
+}
+</style>
 </head>
-<body>
+<body class="christmas">
 <noscript><div style="max-width:880px;margin:0 auto;padding:24px 20px;font-family:sans-serif;color:#f4f5f9;background:#08090d"><p style="font-family:sans-serif;font-size:1.4rem;font-weight:700;margin:0 0 12px">AVEN TIER — Free Fire Tier List</p><p style="color:#8d93a8">หน้านี้ต้องเปิด JavaScript เพื่อดูตารางอันดับแบบโต้ตอบ</p><p><a href="/rankings" style="color:#f2b93e">ดูอันดับทั้งหมด</a> · <a href="/sitemap.xml" style="color:#f2b93e">Sitemap</a></p></div></noscript>
 <div class="poster" id="poster" onclick="closePoster()"><img alt="โปสเตอร์" onerror="closePoster()"><button type="button" class="ev-btn" style="height:42px">เข้าสู่เว็บ →</button></div>
 <div class="scroll-progress" id="scrollProg"></div>
 
 <nav>
   <div class="logo">
+    <svg class="santa-hat logo-hat" viewBox="0 0 64 46" aria-hidden="true">
+      <path class="sh-red" d="M9 32C12 15 31 4 52 10c-13 2-26 10-30 22Z"/>
+      <path class="sh-shade" d="M22 32c6-9 15-15 27-18-11 4-20 10-25 18Z"/>
+      <path class="sh-white" d="M5 30c16-6 40-6 54 0l-1 9c-16-5-36-5-52 0Z"/>
+      <circle class="sh-white" cx="53" cy="10" r="6"/>
+    </svg>
     <div class="logo-text"><span>AVEN</span> TIER</div>
   </div>
   <div class="nav-center">
@@ -742,6 +980,12 @@ button.mc-share:hover{background:#38bdf838}
       <button type="button" class="search-btn" onclick="searchPlayer()" aria-label="ค้นหา"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg></button>
     </div>
   </div>
+  <div class="xmas-lights" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+    <span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
 </nav>
 
 <div style="display:flex;align-items:stretch;background:var(--bg1);border-bottom:1px solid var(--border)">
@@ -749,7 +993,25 @@ button.mc-share:hover{background:#38bdf838}
 </div>
 
 <section class="banner" id="banner">
-  <h1 class="banner-title"><span>Free Fire Tier List</span></h1>
+  <div class="banner-title-wrap">
+    <svg class="holly holly-l" viewBox="0 0 64 44" aria-hidden="true">
+      <g class="hl">
+        <path d="M20 22C11 12 3 16 2 24c7 3 13 2 18-2z"/>
+        <path d="M23 20C24 8 36 3 47 9c-3 8-12 13-24 14z"/>
+        <path d="M22 25C12 26 8 34 13 41c8-2 12-8 13-14z"/>
+      </g>
+      <g class="hr"><circle cx="22" cy="24" r="4.5"/><circle cx="28" cy="29" r="3.4"/><circle cx="18" cy="30" r="3"/></g>
+    </svg>
+    <h1 class="banner-title"><span>Free Fire Tier List</span></h1>
+    <svg class="holly holly-r" viewBox="0 0 64 44" aria-hidden="true">
+      <g class="hl">
+        <path d="M20 22C11 12 3 16 2 24c7 3 13 2 18-2z"/>
+        <path d="M23 20C24 8 36 3 47 9c-3 8-12 13-24 14z"/>
+        <path d="M22 25C12 26 8 34 13 41c8-2 12-8 13-14z"/>
+      </g>
+      <g class="hr"><circle cx="22" cy="24" r="4.5"/><circle cx="28" cy="29" r="3.4"/><circle cx="18" cy="30" r="3"/></g>
+    </svg>
+  </div>
   <div class="banner-sub">กดที่ผู้เล่นเพื่อดูรายละเอียด · พิมพ์ชื่อหรือ UID แล้วกด Enter เพื่อค้นหา</div>
   <div class="banner-stats">
     <div class="bstat">ผู้เล่น <b id="bsPlayers">0</b></div>
@@ -927,10 +1189,10 @@ button.mc-share:hover{background:#38bdf838}
     <h2 id="evTitle">Event</h2>
     <p class="ev-desc" id="evDesc"></p>
     <ul class="ev-perks" id="evPerks" hidden>
-      <li><b> ป้าย TESTER</b> บน leaderboard การ์ดโปรไฟล์ และรูปที่แชร์</li>
-      <li><b> อยู่ในทำเนียบทีม Tester</b> พร้อมรุ่นของตัวเอง</li>
-      <li><b> สิทธิ์หลังบ้าน</b> เพิ่มผู้เล่น/แก้ Tier ก่อนใคร</li>
-      <li><b> มีส่วนกำหนดกติกา</b> โหมดและ Tier รอบถัดไป</li>
+      <li><b>🧪 ป้าย TESTER</b> บน leaderboard การ์ดโปรไฟล์ และรูปที่แชร์</li>
+      <li><b>🏅 อยู่ในทำเนียบทีม Tester</b> พร้อมรุ่นของตัวเอง</li>
+      <li><b>⚡ สิทธิ์หลังบ้าน</b> เพิ่มผู้เล่น/แก้ Tier ก่อนใคร</li>
+      <li><b>🗣 มีส่วนกำหนดกติกา</b> โหมดและ Tier รอบถัดไป</li>
     </ul>
     <div class="ev-facts">
       <div class="ev-fact"><span>เงื่อนไข</span><b id="evReq">-</b></div>
@@ -1385,7 +1647,7 @@ function renderPodium(list, scoreMap){
     const tChip=testerChipHtml(p,'pod-tester');
     const flagsHtml=(badgeHtml||tChip)?`<div class="pod-flags">${badgeHtml}${tChip}</div>`:'';
     return`<div class="pod p${rank}" onclick="openModal(${jsArg(p.id)},${rank},${pts})">
-      ${rank===1?'<div class="pod-crown">👑</div>':''}
+      ${rank===1?'<div class="pod-crown">👑<svg class="santa-hat crown-hat" viewBox="0 0 64 46" aria-hidden="true"><path class="sh-red" d="M9 32C12 15 31 4 52 10c-13 2-26 10-30 22Z"/><path class="sh-shade" d="M22 32c6-9 15-15 27-18-11 4-20 10-25 18Z"/><path class="sh-white" d="M5 30c16-6 40-6 54 0l-1 9c-16-5-36-5-52 0Z"/><circle class="sh-white" cx="53" cy="10" r="6"/></svg></div>':''}
       <div class="pod-rank">${rank}</div>
       ${av}
       <div class="pod-name">${name}</div>
@@ -1415,12 +1677,12 @@ function render(){
   const tb=document.getElementById('tableBody');
   if(tb){ tb.removeAttribute('aria-busy'); tb.removeAttribute('aria-label'); }
   const sc=document.getElementById('secCount');
-  if(sc) sc.textContent=`${players.length} ผู้เล่น`;
+  if(sc) sc.textContent='อัปเดตล่าสุด';
 
   if(activeMode==='elo'){
     document.getElementById('tierHeader').textContent='ELO';
     renderPodium([],{});
-    if(sc) sc.textContent=`${eloLeaderboard.length} ผู้เล่น`;
+    if(sc) sc.textContent='อัปเดตล่าสุด';
     renderEloTable();
     return;
   }
@@ -2406,8 +2668,8 @@ async function confirmEvent(){
   }
 
   var mobile = window.innerWidth < 769;
-  makeLayer('far',  mobile ? 26 : 48, 1.2, 2.6, 11, 18, 30);
-  makeLayer('near', mobile ? 10 : 20, 3.2, 6.0, 7, 12, 60);
+  makeLayer('far',  mobile ? 20 : 34, 1.0, 2.2, 15, 23, 30);
+  makeLayer('near', mobile ? 8 : 15, 2.6, 4.6, 11, 17, 60);
 })();
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
