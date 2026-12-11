@@ -1,7 +1,8 @@
 
 
-import { timingSafeEqual, createHash } from 'node:crypto';
-import { isLocked, recordFail } from './_login-limit.js';
+import { createHash } from 'node:crypto';
+import { isLockedAsync, clientIp } from './_login-limit.js';
+import { roleFromRequest } from './_auth.js';
 
 const TIERS = ['S', 'A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F'];
 const REGIONS = [
@@ -16,7 +17,7 @@ const ACCESS = {
     players: ['GET', 'POST', 'PATCH', 'DELETE'],
     player_tiers: ['GET', 'POST', 'PATCH', 'DELETE'],
     site_settings: ['GET', 'PATCH'],
-    event_signups: ['GET', 'DELETE'],
+    event_signups: ['GET', 'PATCH', 'DELETE'],
     event_config: ['GET', 'PATCH'],
     event_bracket: ['GET', 'PATCH'],
     event_votes: ['GET'],
@@ -30,14 +31,6 @@ const ACCESS = {
     event_bracket: ['GET'],
   },
 };
-
-// แฮชก่อนเทียบเพื่อไม่ให้ความยาวของรหัสหลุดทาง timing และเทียบด้วยความยาวคงที่เสมอ
-function safeEqual(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string') return false;
-  const ha = createHash('sha256').update(a).digest();
-  const hb = createHash('sha256').update(b).digest();
-  return timingSafeEqual(ha, hb);
-}
 
 // คอลัมน์/ฟิลเตอร์ที่ tester เห็นได้ (ห้าม discord_id และข้อมูลส่วนตัวอื่น)
 const TESTER_PLAYER_SELECT = 'id,name,avatar,region,badge,uid,cool_star_until';
@@ -98,6 +91,9 @@ const FIELD_RULES = {
     a_uid: (v) => (isEmpty(v) || /^\d{1,20}$/.test(String(v)) ? null : 'UID ผู้เล่น A ต้องเป็นตัวเลข'),
     b_uid: (v) => (isEmpty(v) || /^\d{1,20}$/.test(String(v)) ? null : 'UID ผู้เล่น B ต้องเป็นตัวเลข'),
     winner_uid: (v) => (isEmpty(v) || /^\d{1,20}$/.test(String(v)) ? null : 'UID ผู้ชนะต้องเป็นตัวเลข'),
+  },
+  event_signups: {
+    status: (v) => (['pending', 'approved', 'rejected'].includes(v) ? null : 'สถานะการสมัครไม่ถูกต้อง'),
   },
   event_config: {
     title: (v) => (typeof v === 'string' && v.trim().length >= 1 && v.length <= 80 ? null : 'ชื่อ event ต้องยาว 1–80 ตัวอักษร'),
@@ -171,34 +167,62 @@ function validateBody(table, method, body, role) {
   return null;
 }
 
+// ---------- audit log ----------
+// เก็บเฉพาะ metadata (ไม่เก็บค่าในฟิลด์/รหัสผ่าน/ข้อมูลส่วนตัว)
+function auditRowId(query) {
+  const m = /^id=eq\.([A-Za-z0-9_-]{1,64})$/.exec(query || '');
+  return m ? m[1] : null;
+}
+
+async function writeAudit({ url, key, role, method, table, rowId, summary, ipHash }) {
+  try {
+    const r = await fetch(`${url}/rest/v1/admin_audit`, {
+      method: 'POST',
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({
+        role,
+        action: method,
+        table_name: table,
+        row_id: rowId ? String(rowId) : null,
+        ip_hash: ipHash,
+        summary,
+      }),
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!r.ok) console.error('[admin] audit insert failed', r.status);
+  } catch (e) {
+    // audit ล้มเหลวต้องไม่ทำให้คำสั่งหลักล้มเหลว
+    console.error('[admin] audit error', e?.message || e);
+  }
+}
+
 export default async function handler(req, res) {
   // ต้องไม่มี cache ทุกกรณี (รวม 401/429/500) ไม่ให้ CDN แคชผลลัพธ์ที่มีข้อมูลภายใน
   res.setHeader('Cache-Control', 'no-store');
 
-  const ADMIN_PW = process.env.ADMIN_PW;
-  const TESTER_PW = process.env.TESTER_PW; // ไม่บังคับ: ถ้าไม่ตั้งก็ไม่มีบัญชี tester
   const SUPABASE_URL = process.env.SUPABASE_URL;
   const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
+  const HAS_SESSION_SECRET = Boolean(process.env.SESSION_SECRET || process.env.ADMIN_PW);
 
-  if (!ADMIN_PW || !SUPABASE_URL || !SUPABASE_SECRET_KEY) {
+  if (!SUPABASE_URL || !SUPABASE_SECRET_KEY || !HAS_SESSION_SECRET) {
     return res.status(500).json({
-      error: 'ยังไม่ได้ตั้งค่า Environment Variables (ADMIN_PW / SUPABASE_URL / SUPABASE_SECRET_KEY) ใน Vercel',
+      error: 'ยังไม่ได้ตั้งค่า Environment Variables (SESSION_SECRET หรือ ADMIN_PW / SUPABASE_URL / SUPABASE_SECRET_KEY) ใน Vercel',
     });
   }
 
-  // ล็อกก่อนตรวจรหัส เพื่อไม่ให้ลองต่อได้แม้รหัสจะถูก
-  if (isLocked(req)) {
+  // ล็อกก่อนตรวจเซสชัน เพื่อไม่ให้ลองต่อได้แม้เซสชันจะถูก
+  if (await isLockedAsync(req)) {
     return res.status(429).json({ error: 'ลองรหัสผิดหลายครั้ง รอ 15 นาทีแล้วลองใหม่' });
   }
 
-  // ตรวจรหัสจาก header ทุกครั้งที่เรียก แล้วกำหนด role
-  const pw = req.headers['x-admin-pw'];
-  let role = null;
-  if (safeEqual(pw, ADMIN_PW)) role = 'admin';
-  else if (TESTER_PW && safeEqual(pw, TESTER_PW)) role = 'tester';
-
+  // อ่าน role จาก HttpOnly Cookie ที่ลงลายเซ็นแล้วเท่านั้น (ไม่มี Cookie/หมดอายุ = 401)
+  const role = roleFromRequest(req);
   if (!role) {
-    recordFail(req);
     return res.status(401).json({ error: 'Unauthorized' });
   }
 
@@ -250,10 +274,12 @@ export default async function handler(req, res) {
 
   // ตรวจข้อมูลที่เขียน แล้วส่งต่อเฉพาะข้อมูลที่ผ่านแล้ว
   let bodyText;
+  let auditFields = [];
   if (method === 'POST' || method === 'PATCH') {
     const body = readBody(req);
     const err = validateBody(table, method, body, role);
     if (err) return res.status(400).json({ error: err });
+    auditFields = Object.keys(body);
 
     // tester ตั้งคูลดาวได้เฉพาะ "ตอนนี้ + 7 วัน" (กันตั้งวันหมดอายุไกลกว่านี้ผ่าน DevTools)
     if (role === 'tester' && table === 'players' && method === 'PATCH') {
@@ -283,10 +309,41 @@ export default async function handler(req, res) {
   try {
     const r = await fetch(url, options);
     const text = await r.text();
+
+    if (!r.ok) {
+      // รายละเอียด error เก็บไว้ฝั่งเซิร์ฟเวอร์เท่านั้น ไม่ส่ง raw text/status ของ Supabase ให้ client
+      console.error('[admin] supabase error', method, table, r.status, String(text).slice(0, 500));
+      return res.status(r.status >= 500 ? 502 : 400).json({ error: 'ดำเนินการไม่สำเร็จ กรุณาลองใหม่' });
+    }
+
+    // เขียน audit หลังคำสั่งเขียนสำเร็จ (POST/PATCH/DELETE)
+    if (method === 'POST' || method === 'PATCH' || method === 'DELETE') {
+      let rowId = auditRowId(query);
+      if (!rowId && method === 'POST') {
+        try {
+          const created = JSON.parse(text || '[]');
+          if (Array.isArray(created) && created[0] && created[0].id != null) rowId = created[0].id;
+        } catch { /* ไม่ใช่ JSON array ปล่อยเป็น null */ }
+      }
+      const ipHash = createHash('sha256').update(`${clientIp(req)}|${SUPABASE_SECRET_KEY}`).digest('hex');
+      const summary = auditFields.length ? `fields=${auditFields.join(',')}` : 'no-body';
+      await writeAudit({
+        url: SUPABASE_URL,
+        key: SUPABASE_SECRET_KEY,
+        role,
+        method,
+        table,
+        rowId,
+        summary,
+        ipHash,
+      });
+    }
+
     res.status(r.status);
     res.setHeader('Content-Type', 'application/json');
     return res.send(text || '{}');
   } catch (e) {
+    console.error('[admin] fetch error', e?.message || e);
     return res.status(502).json({ error: 'เชื่อมต่อฐานข้อมูลไม่สำเร็จ' });
   }
 }
