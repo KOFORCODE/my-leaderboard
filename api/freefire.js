@@ -1,45 +1,50 @@
-// /api/freefire.js
-// Vercel Serverless Function — proxy คำขอค้นหาผู้เล่น Free Fire
-// ใช้ FREEFIRE_API_KEY จาก Environment Variable เท่านั้น ไม่ปรากฏในโค้ด client
-// รับทั้งรหัส ADMIN_PW และ TESTER_PW (การค้นหาไม่ได้เขียนข้อมูลลงฐานข้อมูล)
 
-import { timingSafeEqual, createHash } from 'node:crypto';
-import { isLocked, recordFail } from './_login-limit.js';
 
-function safeEqual(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string') return false;
-  const ha = createHash('sha256').update(a).digest();
-  const hb = createHash('sha256').update(b).digest();
-  return timingSafeEqual(ha, hb);
+import { roleFromRequest } from './_auth.js';
+import { isLockedAsync, hitLimit } from './_login-limit.js';
+
+const FREEFIRE_API_BASE = 'https://developers.freefirecommunity.com/api/v1';
+
+// cache ในหน่วยความจำ: ลดการเรียก upstream ซ้ำใน instance เดียวกัน
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const cache = new Map(); // key: `${uid}:${region}` -> { nickname, uid, ts }
+
+// rate limit กันยิง UID เดิมถี่เกินไป (เกราะชั้นที่ 2 หลัง cache)
+const lastRequestByUid = new Map();
+const RATE_LIMIT_MS = 3000;
+
+const DAILY_LIMIT = Number(process.env.FREEFIRE_DAILY_LIMIT) || 800;
+
+function prune(map, ttl, now) {
+  if (map.size <= 5000) return;
+  const cutoff = now - ttl;
+  for (const [k, v] of map) if (v < cutoff) map.delete(k);
+  if (map.size > 5000) map.clear();
 }
 
-// rate limit แบบง่าย: กัน UID เดิมถูกยิงถี่เกินไปภายใน function instance เดียวกัน
-// (อยู่ใน memory ชั่วคราว รีเซ็ตเมื่อ instance ถูกสร้างใหม่ - เป็นเกราะชั้นที่ 2 ต่อจาก cache ฝั่ง client)
-const lastRequestByUid = new Map();
-const RATE_LIMIT_MS = 3000; // ห้ามยิง UID เดิมซ้ำภายใน 3 วินาที
+function extractNickname(data) {
+  const info = data?.basicInfo || data?.basicinfo || data?.data?.basicInfo || data?.data?.basicinfo;
+  return info?.nickname || info?.accountName || info?.name || null;
+}
 
 export default async function handler(req, res) {
-  const ADMIN_PW = process.env.ADMIN_PW;
-  const TESTER_PW = process.env.TESTER_PW; // ไม่บังคับ
   const FREEFIRE_API_KEY = process.env.FREEFIRE_API_KEY;
-  const FREEFIRE_API_BASE = 'https://developers.freefirecommunity.com/api/v1';
-
-  if (!ADMIN_PW || !FREEFIRE_API_KEY) {
-    return res.status(500).json({
-      error: 'ยังไม่ได้ตั้งค่า Environment Variables (ADMIN_PW / FREEFIRE_API_KEY) ใน Vercel',
-    });
+  if (!FREEFIRE_API_KEY) {
+    return res.status(500).json({ error: 'ยังไม่ได้ตั้งค่า FREEFIRE_API_KEY ใน Vercel' });
   }
+
+  // endpoint นี้ต้องใช้ cookie: กัน CDN แชร์ผลลัพธ์ข้ามผู้ใช้
+  res.setHeader('Vary', 'Cookie');
 
   // ต้อง login เป็นแอดมินหรือ tester ก่อนถึงจะเรียก API นี้ได้ (กันคนนอกยิงมาใช้โควตาคีย์ฟรี)
-  if (isLocked(req)) {
+  if (await isLockedAsync(req)) {
     return res.status(429).json({ error: 'ลองรหัสผิดหลายครั้ง รอ 15 นาทีแล้วลองใหม่' });
   }
-  const pw = req.headers['x-admin-pw'];
-  const ok = safeEqual(pw, ADMIN_PW) || (TESTER_PW && safeEqual(pw, TESTER_PW));
-  if (!ok) {
-    recordFail(req);
+  const role = roleFromRequest(req);
+  if (!role) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
+  res.setHeader('x-role', role);
 
   const { region, uid } = req.query;
   if (!region || !uid) {
@@ -50,16 +55,30 @@ export default async function handler(req, res) {
   }
 
   const now = Date.now();
-  if (lastRequestByUid.size > 5000) {
-    const cutoff = now - RATE_LIMIT_MS;
-    for (const [k, v] of lastRequestByUid) if (v < cutoff) lastRequestByUid.delete(k);
-    if (lastRequestByUid.size > 5000) lastRequestByUid.clear();
+  const cacheKey = `${uid}:${region}`;
+
+  // 1) cache 10 นาที — ไม่นับโควตาและไม่ยิง upstream
+  prune(cache, CACHE_TTL_MS, now);
+  const cached = cache.get(cacheKey);
+  if (cached && now - cached.ts < CACHE_TTL_MS) {
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+    return res.status(200).json({ nickname: cached.nickname, uid: cached.uid });
   }
+
+  // 2) rate limit UID เดิม
+  prune(lastRequestByUid, RATE_LIMIT_MS, now);
   const last = lastRequestByUid.get(uid);
   if (last && now - last < RATE_LIMIT_MS) {
     return res.status(429).json({ error: 'ค้น UID นี้ถี่เกินไป รอสักครู่แล้วลองใหม่' });
   }
   lastRequestByUid.set(uid, now);
+
+  // 3) โควต้ารวมต่อวัน (เก็บใน Supabase ผ่าน P1-2)
+  const day = new Date().toISOString().slice(0, 10);
+  const quota = await hitLimit(`ff:quota:${day}`, { max: DAILY_LIMIT, windowMs: 24 * 60 * 60 * 1000 });
+  if (quota.limited) {
+    return res.status(503).json({ error: 'โควต้าค้นหา Free Fire วันนี้เต็มแล้ว กรุณาลองใหม่พรุ่งนี้' });
+  }
 
   const url = `${FREEFIRE_API_BASE}/info?region=${encodeURIComponent(region)}&uid=${encodeURIComponent(uid)}`;
 
@@ -69,16 +88,28 @@ export default async function handler(req, res) {
     const r = await fetch(url, {
       headers: {
         'x-api-key': FREEFIRE_API_KEY,
-        'User-Agent': 'AVENTIER-Leaderboard/1.0 (+https://my-leaderboard-five.vercel.app)',
+        'User-Agent': 'AVENTIER-Leaderboard/1.0 (+https://aventier.vercel.app)',
       },
       signal: ctrl.signal,
     });
     clearTimeout(timer);
 
-    const text = await r.text();
-    res.status(r.status);
-    res.setHeader('Content-Type', 'application/json');
-    return res.send(text || '{}');
+    if (!r.ok) {
+      if (r.status === 404) return res.status(404).json({ error: 'ไม่พบผู้เล่น' });
+      return res.status(502).json({ error: 'เชื่อมต่อ Free Fire API ไม่สำเร็จ' });
+    }
+
+    const data = await r.json().catch(() => null);
+    const nickname = extractNickname(data);
+    if (!nickname) {
+      return res.status(404).json({ error: 'ไม่พบผู้เล่น' });
+    }
+
+    // คืนแค่ชื่อกับ UID เท่านั้น ไม่ให้ tester เห็นเลเวล/แรงค์/กิลด์จาก upstream
+    const result = { nickname, uid: String(uid) };
+    cache.set(cacheKey, { ...result, ts: Date.now() });
+    res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+    return res.status(200).json(result);
   } catch (e) {
     return res.status(502).json({ error: e.name === 'AbortError' ? 'Free Fire API ตอบช้าเกินไป' : 'เชื่อมต่อ Free Fire API ไม่สำเร็จ' });
   }
