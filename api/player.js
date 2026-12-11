@@ -1,19 +1,19 @@
-// api/player.js
-// หน้าโปรไฟล์ผู้เล่นแบบเรนเดอร์ฝั่งเซิร์ฟเวอร์ที่ /p/<uid>
-// จุดประสงค์: ให้ Google/Bing เก็บเนื้อหา + ใช้เป็น canonical ของการแชร์
-// (ลิงก์ ?p=<uid> แบบเก่าถูก 301 มาที่ /p/<uid> ที่ vercel.json)
 
 import { getLeaderboard, getLatestTierChange, layout, esc, jsonLd, tierClass, SITE, DEFAULT_IMAGE } from './_seo.js';
 
 export default async function handler(req, res) {
-  const uid = String(req.query.uid || '').trim();
-
-  if (!/^\d{1,20}$/.test(uid)) {
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    return res.status(404).send(notFound('ไม่พบผู้เล่นนี้'));
-  }
-
+  // ห่อทุกอย่างไว้ใน try/catch เดียว: ห้ามให้ exception หลุดออกไปเป็น 500 ของ Vercel
+  // (query อาจเป็น array ได้ถ้ามี ?uid= ซ้ำจาก rewrite + query เดิมของผู้ใช้)
   try {
+    const rawUid = req && req.query ? req.query.uid : '';
+    const uid = String(Array.isArray(rawUid) ? rawUid[0] : (rawUid || '')).trim();
+
+    if (!/^\d{1,20}$/.test(uid)) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      return res.status(404).send(notFound('ไม่พบผู้เล่นนี้'));
+    }
+
     const { modes, players, score, rank, ranked, tiersByPlayer } = await getLeaderboard();
 
     // UID อาจซ้ำในฐานข้อมูล: เลือกคนที่มี Tier/คะแนนมากที่สุด เพื่อให้หน้าตรงกับ sitemap
@@ -176,9 +176,16 @@ ${neighbors ? `<section class="card" style="margin-top:14px"><h2 style="font-fam
     res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
     return res.status(200).send(layout({ title, description, canonical, image, jsonld: structured, body, robots }));
   } catch (e) {
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-store');
-    return res.status(502).send(notFound('โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่ภายหลัง', 502));
+    // log ฝั่งเซิร์ฟเวอร์ไว้ debug แต่ผู้ใช้เห็นแค่หน้า HTML ทั่วไป (ไม่ใช่ 500 ดิบ)
+    console.error('[player]', e && e.stack ? e.stack : e);
+    try {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(502).send(notFound('โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่ภายหลัง', 502));
+    } catch (e2) {
+      console.error('[player] fallback failed', e2);
+      return res.status(502).end('โหลดข้อมูลไม่สำเร็จ');
+    }
   }
 }
 
@@ -209,4 +216,3 @@ function notFound(message, status = 404) {
     robots: 'noindex,follow',
   });
 }
-ห
