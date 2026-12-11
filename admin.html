@@ -354,8 +354,14 @@ async function doLogin(){
   const loginBtn = document.querySelector('.btn-login');
   loginBtn.disabled = true;
   try{
-    // ยืนยันรหัสผ่านกับ server (/api/admin) แทนการเทียบในโค้ด client
-    const r = await fetch('/api/admin?path=modes', { headers:{ 'x-admin-pw': pw } });
+    // ส่งรหัสผ่านไปตรวจที่ server ครั้งเดียว แล้วรับ HttpOnly Cookie กลับมา
+    // (client ไม่เก็บรหัสผ่านอีกต่อไป)
+    const r = await fetch('/api/admin-login', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      credentials:'same-origin',
+      body: JSON.stringify({ password: pw })
+    });
     if(r.status === 401){
       document.getElementById('loginErr').style.display='block';
       document.getElementById('pwInput').value='';
@@ -366,10 +372,11 @@ async function doLogin(){
       document.getElementById('loginErr').style.display='block';
       return;
     }
-    ADMIN_PW_SESSION = pw;
-    ROLE = r.headers.get('x-role') || 'tester'; // ไม่รู้ role ให้ถือว่าสิทธิ์น้อยที่สุดไว้ก่อน
-    sessionStorage.setItem('admin_pw', pw);
+    const d = await r.json().catch(()=>({}));
+    ROLE = d.role || 'tester'; // ไม่รู้ role ให้ถือว่าสิทธิ์น้อยที่สุดไว้ก่อน
     sessionStorage.setItem('admin_role', ROLE);
+    document.getElementById('pwInput').value='';
+    document.getElementById('loginErr').style.display='none';
     document.getElementById('loginScreen').style.display='none';
     document.getElementById('app').style.display='block';
     init();
@@ -381,15 +388,18 @@ async function doLogin(){
   }
 }
 
-function logout(){
-  sessionStorage.removeItem('admin_pw');
+async function logout(){
   sessionStorage.removeItem('admin_role');
-  ADMIN_PW_SESSION = null;
+  ROLE = '';
+  try{
+    await fetch('/api/admin-logout', { method:'POST', credentials:'same-origin' });
+  }catch{
+    // network error ก็ยังล้างฝั่ง client ต่อ
+  }
   location.reload();
 }
 
-let ADMIN_PW_SESSION = sessionStorage.getItem('admin_pw') || null;
-let ROLE = sessionStorage.getItem('admin_role') || 'tester';
+let ROLE = sessionStorage.getItem('admin_role') || '';
 
 // ซ่อน/ปิดส่วนที่แก้ไขได้เมื่อเป็น tester (เป็นแค่ UI — ด่านจริงอยู่ที่ /api/admin)
 function applyRole(){
@@ -404,18 +414,18 @@ function applyRole(){
     if(e) e.disabled = ro;
   });
 }
-if(ADMIN_PW_SESSION){
+if(ROLE){
   document.getElementById('loginScreen').style.display='none';
   document.getElementById('app').style.display='block';
 }
 
 // API — เรียกผ่าน /api/admin (serverless proxy) แทนการยิงตรงไป Supabase
-// secret key ไม่ปรากฏในโค้ดฝั่งนี้อีกต่อไป
+// secret key และรหัสผ่านไม่ปรากฏในโค้ดฝั่งนี้อีกต่อไป (ใช้ HttpOnly Cookie)
 async function api(path, method='GET', body=null){
   const opts = {
     method,
+    credentials:'same-origin',
     headers:{
-      'x-admin-pw': ADMIN_PW_SESSION || sessionStorage.getItem('admin_pw') || '',
       'Content-Type':'application/json'
     }
   };
@@ -484,7 +494,7 @@ async function lookupFreeFirePlayer(){
     const ctrl = new AbortController();
     const timer = setTimeout(()=>ctrl.abort(), 25000);
     const r = await fetch(url, {
-      headers: { 'x-admin-pw': ADMIN_PW_SESSION || sessionStorage.getItem('admin_pw') || '' },
+      credentials:'same-origin',
       signal: ctrl.signal
     });
     clearTimeout(timer);
@@ -500,10 +510,10 @@ async function lookupFreeFirePlayer(){
       console.error('[lookupFreeFirePlayer] json parse error', err, txt);
       throw new Error('Invalid JSON from Free Fire API');
     });
-    const info = data.basicInfo || data.basicinfo || data.data?.basicInfo || data.data?.basicinfo;
-    const nickname = info?.nickname || info?.accountName || info?.name;
+    // server คืนแค่ { nickname, uid } แล้ว
+    const nickname = data.nickname;
 
-    if(!nickname) throw new Error(data.message || 'ไม่พบชื่อผู้เล่น');
+    if(!nickname) throw new Error(data.error || 'ไม่พบชื่อผู้เล่น');
     ffCache.set(cacheKey, { nickname, ts: Date.now() });
     nameEl.value = nickname;
     toast(`เจอผู้เล่น: ${nickname}`);
@@ -1159,7 +1169,7 @@ async function deleteMode(id){
 }
 
 // check session
-if(ADMIN_PW_SESSION) init();
+if(ROLE) init();
 </script>
 </body>
 </html>
