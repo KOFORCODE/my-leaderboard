@@ -1,0 +1,192 @@
+PLAN — เว็บคิวประมูลโดเนท (สร้างจาก 0)
+=========================================
+
+เป้าหมาย
+--------
+เว็บรับ webhook โดเนทจากแพลตฟอร์ม แล้วแสดง "คิวประมูล" แบบสาธารณะ
+เรียงยอดเงินมาก->น้อย (ยอดเท่ากัน -> คนโดเนทก่อนอยู่บน)
+เก็บข้อมูลถาวรในไฟล์ JSON รองรับ HTTPS ผ่าน Cloudflare Tunnel
+
+Stack (ไม่ต้องพึ่ง dependency)
+-----------------------------
+- Node.js >= 18 (built-in http, fs, ไม่ใช้ Express)
+- Frontend: HTML/CSS/vanilla JS (poll ทุก 2 วิ)
+- Storage: data/queue.json (atomic write)
+- Tunnel: cloudflared (Quick Tunnel สำหรับทดสอบ / Named Tunnel สำหรับใช้จริง)
+
+โครงสร้างไฟล์
+------------
+donation-web/
+├─ package.json          # scripts: start, reset
+├─ server.js             # HTTP server + webhook + API
+├─ public/index.html     # หน้าคิวสาธารณะ (poll)
+├─ scripts/reset.js      # ล้างคิว
+├─ data/queue.json       # ข้อมูล (สร้างอัตโนมัติ, ไม่ commit)
+└─ PLAN-donation-queue.txt
+
+Business rules (สำคัญ)
+---------------------
+- Payload ที่แพลตฟอร์มส่ง: POST /api/donation body = {"data":"<base64 ของ JSON>"}
+- JSON ข้างใน: { ref, donatorName, amount, message, paymentMethod, time }
+- Decode base64 -> UTF-8; ถ้าเจออักขระ \uFFFD ให้ fallback TextDecoder('windows-874')
+  (แพลตฟอร์มไทยส่ง TIS-620)
+- amount = Number(amount); ถ้าไม่ใช่ตัวเลขหรือ < 0 -> 0
+- name ตัด 50 ตัว, message ตัด 500 ตัว (ว่างได้)
+- paidAt = Number(time) ถ้าไม่ถูกต้องใช้ Date.now()
+- Dedupe: ถ้า ref ซ้ำกับที่มีอยู่ -> ตอบ 200 {ok:true, duplicate:true} ไม่เพิ่มซ้ำ
+- Sort: amount desc -> paidAt asc -> id asc
+- เก็บสูงสุด 500 รายการ
+- Body สูงสุด 64KB; ต้องตอบ 2xx ภายใน 5 วิ (แพลตฟอร์มบังคับ)
+
+Data model
+----------
+{ "version": 1, "updatedAt": 0, "nextId": 1,
+  "items": [{ "id": 1, "ref": "", "name": "", "amount": 0, "message": "",
+              "paymentMethod": "", "paidAt": 0, "receivedAt": 0 }] }
+
+API
+---
+POST /api/donation    -> 200 {ok,item} / 400 / 413 / 422
+GET  /api/donation    -> 200 {ok:true,message:"webhook ready"} (ให้ปุ่มทดสอบแพลตฟอร์ม)
+GET  /api/queue       -> 200 {items:[...เรียงแล้ว]}
+GET  /api/messages    -> alias ของ /api/queue (backward compat)
+GET  /                -> public/index.html
+อื่นๆ                  -> 404 JSON
+
+=========================================
+PHASE 0 — เตรียมเครื่อง
+=========================================
+1. ติดตั้ง Node.js >= 18, ตรวจ node -v
+2. ตรวจ ICU (จำเป็นต่อ windows-874): node -p process.versions.icu ต้องมีค่า
+3. ติดตั้ง cloudflared (winget/brew/apt ตาม OS)
+4. เตรียม Secret webhook จากหน้าแพลตฟอร์ม (เก็บไว้ใช้ Phase 7)
+
+Done: node -v ผ่าน, cloudflared --version ผ่าน
+
+=========================================
+PHASE 1 — โครงโปรเจกต์ + server พื้นฐาน
+=========================================
+1. package.json:
+   { "type":"module", "scripts": { "start":"node server.js", "reset":"node scripts/reset.js" } }
+2. server.js: HTTP server, PORT env (default 3000), serve public/index.html
+3. public/index.html: หน้าเปล่า + poll /api/queue (ยังไม่มีข้อมูล)
+
+Done: npm start แล้วเปิด http://localhost:3000 ได้
+
+=========================================
+PHASE 2 — Webhook รับโดเนท (ยังเก็บ RAM)
+=========================================
+1. อ่าน body (จำกัด 64KB, เกิน -> 413)
+2. Parse {data}, decode base64 (UTF-8 -> fallback windows-874), parse JSON
+3. Validate + แปลง field ตาม Business rules
+4. เก็บลง array ในหน่วยความจำ
+5. GET /api/donation ตอบ 200, GET /api/queue คืนเรียงแล้ว
+6. กล่อง "ทดสอบส่งข้อมูล" ในหน้าเว็บ: สร้าง base64 แล้ว POST เอง
+
+Done: ยิง POST ด้วย PowerShell/curl แล้ว GET เห็นรายการ; ไทยไม่เพี้ยน
+
+=========================================
+PHASE 3 — Persistence + Sorting + Dedupe
+=========================================
+1. loadQueue() ตอน start (ไฟล์ไม่มี/พัง -> คิวว่าง)
+2. saveQueue() แบบ atomic: เขียน queue.json.tmp -> rename
+3. Dedupe ด้วย ref, sort ตาม Business rules, cap 500
+4. ให้ nextId ต่อจากเดิมหลัง restart
+
+Done: restart server แล้วข้อมูลยังอยู่, ลำดับยังถูก, ยิง ref ซ้ำไม่เพิ่มรายการ
+
+
+=========================================
+PHASE 4 — Reset + API สุดท้าย
+=========================================
+1. scripts/reset.js: ล้าง data/queue.json (backup เป็น .bak ก่อน)
+2. ตรวจ endpoint ครบตามตาราง API + 404 JSON
+
+Done: npm run reset แล้วคิวว่าง; เปิดหน้าเว็บเห็น empty state
+
+=========================================
+PHASE 5 — หน้าคิวสาธารณะ (Frontend)
+=========================================
+1. Poll /api/queue ทุก 2 วิ (หยุดเมื่อ tab ซ่อนได้)
+2. แสดงการ์ด: อันดับ, ชื่อ, ยอด (฿, toLocaleString('th-TH')), ข้อความ,
+   เวลา (Asia/Bangkok)
+3. อันดับ 1 เด่น (กรอบ/สี), top3 มี badge สี, header สรุป "ยอดรวม / จำนวนคน"
+4. Responsive, ฟอนต์ไทย (Noto Sans Thai/Sarabun), สถานะเชื่อมต่อ on/off
+5. คงกล่องทดสอบ (details) ไว้ debug
+
+Done: ใส่ข้อมูล 3-5 ยอดต่างกัน -> เรียงถูกและอัปเดตเองภายใน 2 วิ
+
+=========================================
+PHASE 6 — Cloudflare Tunnel + เชื่อมแพลตฟอร์ม (E2E)
+=========================================
+1. รัน server: npm start
+2. Quick Tunnel: cloudflared tunnel --url http://localhost:3000
+   -> ได้ https://xxx.trycloudflare.com
+   - ถ้าเจอ 429 Tunnelstore request failed ให้รอ 1-5 นาทีแล้วลองใหม่
+3. ใส่ webhook ในแพลตฟอร์ม: https://xxx.trycloudflare.com/api/donation
+   (ต้อง https, port 443/8443)
+4. กดปุ่มทดสอบ -> ต้องได้ 200 {ok:true,...}
+5. ส่งโดเนทจริง/ทดสอบ donation -> ข้อความขึ้นหน้าเว็บ
+6. (ใช้จริง) Named Tunnel: cloudflared tunnel login -> create -> config.yml
+   ingress hostname -> http://localhost:3000 -> route dns -> รันเป็น service
+   (systemd/nssm/Task Scheduler)
+
+Done: ข้อความจริงจากแพลตฟอร์มขึ้นหน้าเว็บผ่าน HTTPS, restart server แล้วข้อมูลยังอยู่
+
+=========================================
+PHASE 7 — Hardening (ทำทีหลังได้)
+=========================================
+1. ตรวจ X-Hiwdo-Signature: "sha256=<hex>" = HMAC-SHA256 ของ raw body
+   ด้วย Secret, เทียบแบบ crypto.timingSafeEqual
+2. Rate limit ต่อ IP, จำกัด concurrent, log แบบไม่หลุด secret
+3. ตั้ง WEBHOOK_SECRET ผ่าน env
+
+Done: POST ที่ signature ผิด -> 401; ที่ถูก -> 200
+
+=========================================
+PHASE 8 — ต่อยอด (อนาคต)
+=========================================
+- หน้าแอดมิน (มาร์คเล่นแล้ว/ลบ) + auth
+- ย้ายเป็น DB (SQLite) ถ้าหลายคน/ข้อมูลเยอะ
+- deploy VPS + named tunnel แทนเปิดเครื่องเอง
+- websocket แทน polling
+
+=========================================
+คำสั่งที่ใช้บ่อย
+=========================================
+npm start                                         # รัน server
+npm run reset                                     # ล้างคิว
+cloudflared tunnel --url http://localhost:3000    # quick tunnel (URL เปลี่ยนทุกครั้ง)
+
+ทดสอบ POST (PowerShell)
+------------------------
+$json = '{"ref":"test-1","donatorName":"สมชาย","amount":500,"message":"สู้ๆ","paymentMethod":"bank","time":' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + '}'
+$b64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json))
+$body = '{"data":"' + $b64 + '"}'
+Invoke-RestMethod -Uri http://localhost:3000/api/donation -Method POST -ContentType application/json -Body $body
+
+ทดสอบ POST (curl)
+-----------------
+curl -X POST http://localhost:3000/api/donation -H "Content-Type: application/json" \
+  -d "{\"data\":\"$(printf '%s' '{"ref":"t1","donatorName":"A","amount":100,"message":"hi","time":1}' | base64 -w0)\"}"
+
+Troubleshooting
+---------------
+- {"error":"not found"} ตอนกดทดสอบ -> แพลตฟอร์มยิง GET;
+  ต้องมี handler GET /api/donation ตอบ 200
+- ไทยกลายเป็น ???/เพี้ยน -> base64 decode เป็น windows-874;
+  ต้อง fallback TextDecoder
+- Quick tunnel 429 -> rate limit; รอแล้ว retry หรือใช้ named tunnel
+- ข้อมูลหายหลัง restart -> ยังเก็บ RAM; ต้องทำ Phase 3
+- webhook ส่งไม่ถึง -> URL ต้อง https port 443/8443 และเครื่อง/server/tunnel
+  ต้องเปิดค้าง
+
+=========================================
+Prompt สำเร็จรูปสำหรับ AI เครื่องอื่น
+=========================================
+สร้างโปรเจกต์ Node.js (ไม่มี dependency) ชื่อ donation-web ทำเว็บคิวประมูลโดเนท
+ตาม PLAN.txt นี้ ทำตาม Phase 1->6 ตามลำดับ แต่ละ phase ต้องผ่าน acceptance
+criteria ก่อนไปต่อ ใช้ ES modules, เก็บข้อมูลที่ data/queue.json,
+เรียง amount desc แล้ว paidAt asc, decode base64 fallback windows-874,
+endpoint ตามตาราง API, หน้าเว็บ vanilla poll 2 วิ, ไม่ต้องทำ signature
+จนถึง Phase 7 ห้ามเพิ่ม library ภายนอก
