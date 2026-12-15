@@ -33,6 +33,20 @@ function tooFast(kind, ip) {
   return false;
 }
 
+// อ่านสถานะเปิด/ปิดรับสมัคร Tester จาก event_config (คอลัมน์ tester_open)
+// ถ้าอ่านไม่ได้/ยังไม่มีคอลัมน์ ให้ถือว่าเปิดไว้ก่อนเหมือนพฤติกรรมเดิม
+async function isTesterOpen(sb) {
+  try {
+    const r = await sb('event_config?id=eq.1&select=tester_open&limit=1');
+    if (!r.ok) return true;
+    const rows = await r.json();
+    const row = Array.isArray(rows) ? rows[0] : null;
+    return !row || row.tester_open !== false;
+  } catch {
+    return true;
+  }
+}
+
 // ตรวจผู้เล่นจาก UID: ข้อมูลผู้เล่น, Tier สูงสุด (ทุกโหมด) และสถานะสมัคร
 async function inspectUid(sb, uid) {
   const pr = await sb(`players?uid=eq.${encodeURIComponent(uid)}&select=id,name,uid&limit=1`);
@@ -83,11 +97,14 @@ export default async function handler(req, res) {
   const ip = clientIp(req);
 
   try {
+    const testerOpen = await isTesterOpen(sb);
+
     if (req.method === 'GET') {
       const uid = String(req.query?.uid ?? '').trim();
 
       // ตรวจ UID (preview ก่อนกดสมัคร)
       if (uid) {
+        if (!testerOpen) return res.status(403).json({ error: 'ปิดรับสมัคร Tester แล้ว' });
         if (!/^\d{5,20}$/.test(uid)) return res.status(400).json({ error: 'UID ต้องเป็นตัวเลข 5 ถึง 20 หลัก' });
         if (tooFast('lookup', ip)) return res.status(429).json({ error: 'ตรวจถี่เกินไป รอสักครู่' });
         const r = await inspectUid(sb, uid);
@@ -108,7 +125,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         title: TITLE,
         description: DESCRIPTION,
-        open: true,
+        open: testerOpen,
         minTier: MIN_TIER,
         mode: null,
         count: rows.length,
@@ -120,6 +137,7 @@ export default async function handler(req, res) {
       return res.status(405).json({ error: 'Method not allowed' });
     }
 
+    if (!testerOpen) return res.status(403).json({ error: 'ปิดรับสมัคร Tester แล้ว' });
     if (tooFast('post', ip)) return res.status(429).json({ error: 'ส่งถี่เกินไป รอสักครู่' });
 
     let body = req.body;

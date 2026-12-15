@@ -53,6 +53,7 @@ nav{background:var(--bg1);border-bottom:1px solid var(--border);height:64px;disp
 .nav-center{display:flex;align-items:center;gap:4px}
 .nav-link{color:var(--text3);font-size:.78rem;font-weight:600;letter-spacing:.03em;padding:8px 14px;border-radius:8px;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px;text-decoration:none}
 .nav-link:hover{color:var(--text1);background:#ffffff09}
+#eventLink[hidden],#testerLink[hidden],.ev-cta[hidden]{display:none!important}
 .nav-right{display:flex;align-items:center;gap:10px}
 .search-wrap{position:relative}
 .search-wrap .search-btn{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;border:none;background:var(--accent-soft);color:var(--accent);cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:50%;transition:color .15s,background .15s;font-weight:700}
@@ -971,8 +972,8 @@ body.christmas ::selection{background:#DC262655;color:#fff}
   <div class="nav-center">
     <a class="nav-link" href="/rankings" id="rankingsLink">Rankings</a>
     <a class="nav-link" href="#" target="_blank" rel="noopener" id="discordLink">Discord</a>
-    <a class="nav-link" href="#" id="eventLink" onclick="openEvent(event)">Event</a>
-    <a class="nav-link" href="#" id="testerLink" onclick="openTester(event)">Tester</a>
+    <a class="nav-link" href="#" id="eventLink" onclick="openEvent(event)" hidden>Event</a>
+    <a class="nav-link" href="#" id="testerLink" onclick="openTester(event)" hidden>Tester</a>
   </div>
   <div class="nav-right">
     <div class="search-wrap">
@@ -1017,8 +1018,8 @@ body.christmas ::selection{background:#DC262655;color:#fff}
     <div class="bstat">ผู้เล่น <b id="bsPlayers">0</b></div>
     <div class="bstat">Game Mode <b id="bsModes">0</b></div>
     <div class="bstat">Tier ที่ให้แล้ว <b id="bsTiers">0</b></div>
-    <button type="button" class="ev-cta" onclick="openEvent(event)">🎟 สมัคร Event</button>
-    <button type="button" class="ev-cta tester" onclick="openTester(event)">🧪 สมัคร Tester</button>
+    <button type="button" class="ev-cta" id="heroEventBtn" onclick="openEvent(event)" hidden>🎟 สมัคร Event</button>
+    <button type="button" class="ev-cta tester" id="heroTesterBtn" onclick="openTester(event)" hidden>🧪 สมัคร Tester</button>
   </div>
   <div class="ticker" id="ticker" hidden><div class="ticker-track" id="tickerTrack"></div></div>
 </section>
@@ -2496,9 +2497,32 @@ const SIGNUP_API = { event: '/api/event-signup', tester: '/api/tester-signup' };
 const SIGNUP_CONFIRM = { event: 'ยืนยันการสมัคร', tester: 'ส่งใบสมัคร' };
 const SIGNUP_DONE = { event: 'ลงทะเบียนเข้าร่วม Event แล้ว', tester: 'ส่งใบสมัคร Tester แล้ว — รอทีมงานติดต่อกลับทาง Discord' };
 const signupUrl = (q = '') => SIGNUP_API[signupMode] + q;
+const signupOpen = { event: false, tester: false };
+
+function applySignupVisibility(){
+  ['event', 'tester'].forEach(mode => {
+    const show = signupOpen[mode] === true;
+    const link = document.getElementById(mode === 'event' ? 'eventLink' : 'testerLink');
+    const btn = document.getElementById(mode === 'event' ? 'heroEventBtn' : 'heroTesterBtn');
+    if(link) link.hidden = !show;
+    if(btn) btn.hidden = !show;
+  });
+}
+
+// เช็คสถานะเปิด/ปิดรับสมัครจาก server แล้วซ่อนปุ่ม/เมนูบนหน้าเว็บถ้าปิดอยู่
+async function loadSignupAvailability(){
+  const [ev, ts] = await Promise.all([
+    fetch(SIGNUP_API.event, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch(SIGNUP_API.tester, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+  ]);
+  signupOpen.event = ev?.open === true;
+  signupOpen.tester = ts?.open === true;
+  applySignupVisibility();
+}
 
 function openSignup(mode, e){
   if(e) e.preventDefault();
+  if(!signupOpen[mode]) return;
   signupMode = mode;
   document.getElementById('evConfirm').textContent = SIGNUP_CONFIRM[mode];
   document.getElementById('evDiscordWrap').hidden = mode !== 'tester';
@@ -2562,6 +2586,10 @@ async function loadEventStatus(){
     document.getElementById('evCount').textContent=`${d.count} คน`;
     document.getElementById('evCheck').disabled=!d.open;
     document.getElementById('evUid').disabled=!d.open;
+    if(signupMode in signupOpen){
+      signupOpen[signupMode] = d.open === true;
+      applySignupVisibility();
+    }
     if(!d.open) showEventMsg('ปิดรับสมัครแล้ว');
   }catch{
     document.getElementById('evBadge').textContent='โหลดไม่สำเร็จ';
@@ -2637,6 +2665,8 @@ async function confirmEvent(){
     btn.textContent=SIGNUP_CONFIRM[signupMode];
   }
 }
+
+loadSignupAvailability();
 </script>
 
 <script>

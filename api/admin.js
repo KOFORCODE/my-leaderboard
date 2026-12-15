@@ -145,6 +145,7 @@ const FIELD_RULES = {
     title: (v) => (typeof v === 'string' && v.trim().length >= 1 && v.length <= 80 ? null : 'ชื่อ event ต้องยาว 1–80 ตัวอักษร'),
     description: (v) => (typeof v === 'string' && v.length <= 300 ? null : 'คำอธิบายต้องไม่เกิน 300 ตัวอักษร'),
     is_open: (v) => (typeof v === 'boolean' ? null : 'is_open ต้องเป็น true/false'),
+    tester_open: (v) => (typeof v === 'boolean' ? null : 'tester_open ต้องเป็น true/false'),
     min_tier: (v) => (TIERS.includes(v) ? null : 'Tier ไม่ถูกต้อง'),
     mode_name: (v) => (v === null || (typeof v === 'string' && v.length <= 60) ? null : 'ชื่อโหมดยาวเกินไป'),
     closes_at: (v) => (v === null || (typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v))) ? null : 'วันปิดรับสมัครไม่ถูกต้อง'),

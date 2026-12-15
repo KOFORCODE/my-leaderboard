@@ -106,6 +106,16 @@ body.readonly .edit-only{display:none!important}
 .tier-chip{display:inline-flex;align-items:center;gap:2px;background:var(--bg3);border:1px solid var(--border2);border-radius:6px;padding:1px 3px 1px 8px;margin:3px 4px 0 0;font-size:0.74rem;color:var(--text2)}
 .tier-x{background:none;border:none;color:var(--text3);cursor:pointer;font-size:0.72rem;padding:2px 5px;line-height:1;border-radius:4px;transition:all .15s}
 .tier-x:hover{color:var(--red);background:#ff4d6d18}
+
+/* SIGNUP TOGGLES */
+.signup-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.signup-toggle-info b{display:block;font-size:0.9rem;margin-bottom:2px}
+.signup-toggle-info small{font-size:0.78rem;color:var(--text2)}
+.switch{position:relative;width:50px;height:28px;border-radius:999px;background:#3a4055;border:none;cursor:pointer;flex-shrink:0;transition:background .2s;padding:0}
+.switch::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch.on{background:var(--green)}
+.switch.on::after{transform:translateX(22px)}
+.switch:disabled{opacity:.35;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -287,12 +297,28 @@ body.readonly .edit-only{display:none!important}
   <!-- EVENT SECTION -->
   <div class="section" id="sec-event">
     <div class="card">
+      <div class="card-title">🔔 เปิด/ปิดรับสมัครบนหน้าเว็บ</div>
+      <p style="font-size:0.85rem;color:var(--text2);margin-bottom:1.2rem">กดสวิตช์เพื่อเปิด/ปิดทันที · ปิดแล้วปุ่มและเมนูสมัครจะไม่แสดงบนหน้าเว็บ</p>
+
+      <div class="signup-toggle">
+        <div class="signup-toggle-info">
+          <b>🎟 รับสมัคร Event</b>
+          <small id="evToggleState">กำลังโหลด...</small>
+        </div>
+        <button type="button" class="switch edit-only" id="evToggle" role="switch" aria-checked="false" aria-label="เปิด/ปิดรับสมัคร Event" onclick="toggleSignup('event')" disabled></button>
+      </div>
+      <div class="signup-toggle">
+        <div class="signup-toggle-info">
+          <b>🧪 รับสมัคร Tester</b>
+          <small id="tsToggleState">กำลังโหลด...</small>
+        </div>
+        <button type="button" class="switch edit-only" id="tsToggle" role="switch" aria-checked="false" aria-label="เปิด/ปิดรับสมัคร Tester" onclick="toggleSignup('tester')" disabled></button>
+      </div>
+      <p id="signupToggleNote" style="display:none;font-size:0.78rem;color:#ff6b88;margin-top:4px"></p>
+    </div>
+    <div class="card">
       <div class="card-title">🎟 ตั้งค่า Event สมัคร</div>
       <p style="font-size:0.85rem;color:var(--text2);margin-bottom:1.2rem">การเปลี่ยนแปลงมีผลทันทีกับหน้าสมัครบนเว็บ ไม่ต้อง deploy ใหม่</p>
-
-      <label style="display:flex;align-items:center;gap:8px;margin-bottom:1rem;cursor:pointer">
-        <input type="checkbox" id="e_open" style="width:auto"> เปิดรับสมัคร
-      </label>
 
       <label>ชื่อ Event</label>
       <input type="text" id="e_title" maxlength="80" style="margin-bottom:1rem">
@@ -740,6 +766,51 @@ function toLocalInput(iso){
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+let signupState = { event: false, tester: false };
+let testerToggleReady = false;
+
+function renderSignupToggles(){
+  const ev = document.getElementById('evToggle');
+  const ts = document.getElementById('tsToggle');
+  ev.classList.toggle('on', signupState.event);
+  ev.setAttribute('aria-checked', String(signupState.event));
+  ev.disabled = false;
+  document.getElementById('evToggleState').textContent = signupState.event
+    ? '🟢 เปิดรับสมัครอยู่ — แสดงบนหน้าเว็บ'
+    : '🔴 ปิดรับสมัครแล้ว — ซ่อนจากหน้าเว็บ';
+  ts.classList.toggle('on', signupState.tester);
+  ts.setAttribute('aria-checked', String(signupState.tester));
+  ts.disabled = !testerToggleReady;
+  document.getElementById('tsToggleState').textContent = !testerToggleReady
+    ? '⚠ ยังตั้งค่า Tester ไม่ได้ (ต้องรัน SQL เพิ่มคอลัมน์ tester_open)'
+    : (signupState.tester ? '🟢 เปิดรับสมัครอยู่ — แสดงบนหน้าเว็บ' : '🔴 ปิดรับสมัครแล้ว — ซ่อนจากหน้าเว็บ');
+  const note = document.getElementById('signupToggleNote');
+  if(!testerToggleReady){
+    note.style.display = 'block';
+    note.textContent = 'รันไฟล์ sql/event_config_tester_open.sql ใน Supabase SQL Editor ก่อน จึงจะเปิด/ปิดรับสมัคร Tester ได้';
+  } else {
+    note.style.display = 'none';
+  }
+}
+
+async function toggleSignup(kind){
+  if(kind === 'tester' && !testerToggleReady) return;
+  const field = kind === 'event' ? 'is_open' : 'tester_open';
+  const name = kind === 'event' ? 'Event' : 'Tester';
+  const btn = document.getElementById(kind === 'event' ? 'evToggle' : 'tsToggle');
+  const next = !signupState[kind];
+  btn.disabled = true;
+  try{
+    await api('event_config?id=eq.1', 'PATCH', { [field]: next });
+    signupState[kind] = next;
+    toast(next ? `เปิดรับสมัคร ${name} แล้ว` : `ปิดรับสมัคร ${name} แล้ว — ซ่อนจากหน้าเว็บ`, true);
+  }catch(e){
+    toast('บันทึกไม่สำเร็จ: ' + e.message, false);
+  }finally{
+    renderSignupToggles();
+  }
+}
+
 async function loadEventConfig(){
   const tierSel = document.getElementById('e_tier');
   const modeSel = document.getElementById('e_mode');
@@ -748,7 +819,10 @@ async function loadEventConfig(){
   try{
     const rows = await api('event_config?id=eq.1&select=*');
     const c = rows?.[0] || {};
-    document.getElementById('e_open').checked = c.is_open !== false;
+    signupState.event = c.is_open !== false;
+    testerToggleReady = Object.prototype.hasOwnProperty.call(c, 'tester_open');
+    signupState.tester = testerToggleReady && c.tester_open !== false;
+    renderSignupToggles();
     document.getElementById('e_title').value = c.title || '';
     document.getElementById('e_desc').value = c.description || '';
     tierSel.value = c.min_tier || 'D+';
@@ -756,13 +830,14 @@ async function loadEventConfig(){
     document.getElementById('e_closes').value = toLocalInput(c.closes_at);
   }catch(e){
     console.warn('[loadEventConfig] โหลดไม่สำเร็จ (อาจยังไม่ได้รัน sql/event_config.sql):', e.message);
+    document.getElementById('evToggleState').textContent = 'โหลดสถานะไม่สำเร็จ';
+    document.getElementById('tsToggleState').textContent = 'โหลดสถานะไม่สำเร็จ';
   }
 }
 
 async function saveEventConfig(){
   const closesRaw = document.getElementById('e_closes').value;
   const payload = {
-    is_open: document.getElementById('e_open').checked,
     title: document.getElementById('e_title').value.trim(),
     description: document.getElementById('e_desc').value.trim(),
     min_tier: document.getElementById('e_tier').value,
