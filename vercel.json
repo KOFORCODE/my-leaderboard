@@ -33,6 +33,14 @@
     {
       "source": "/admin",
       "destination": "/admin.html"
+    },
+    {
+      "source": "/api/admin-login",
+      "destination": "/api/admin?op=login"
+    },
+    {
+      "source": "/api/admin-logout",
+      "destination": "/api/admin?op=logout"
     }
   ],
   "headers": [

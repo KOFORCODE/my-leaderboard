@@ -1,8 +1,54 @@
 
 
 import { createHash } from 'node:crypto';
-import { isLockedAsync, clientIp } from './_login-limit.js';
-import { roleFromRequest } from './_auth.js';
+import { isLockedAsync, recordFailAsync, clientIp } from './_login-limit.js';
+import { roleFromRequest, roleFromPassword, makeSessionCookie, clearSessionCookie } from './_auth.js';
+
+// รวม login/logout เข้าไฟล์นี้เพื่อลดจำนวน Serverless Functions
+// (rewrites ใน vercel.json: /api/admin-login -> /api/admin?op=login, /api/admin-logout -> /api/admin?op=logout)
+async function handleLogin(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+  if (!process.env.ADMIN_PW || !(process.env.SESSION_SECRET || process.env.ADMIN_PW)) {
+    return res.status(500).json({ error: 'ยังไม่ได้ตั้งค่า ADMIN_PW ใน Vercel' });
+  }
+  if (await isLockedAsync(req)) {
+    return res.status(429).json({ error: 'ลองรหัสผิดหลายครั้ง รอ 15 นาทีแล้วลองใหม่' });
+  }
+
+  let body = req.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch { body = null; }
+  }
+  const pw = body && typeof body === 'object' ? body.password : undefined;
+  if (typeof pw !== 'string' || pw.length === 0 || pw.length > 200) {
+    await recordFailAsync(req);
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  const role = roleFromPassword(pw);
+  if (!role) {
+    await recordFailAsync(req);
+    return res.status(401).json({ error: 'Unauthorized' });
+  }
+
+  res.setHeader('Set-Cookie', makeSessionCookie(role));
+  return res.status(200).json({ role });
+}
+
+function handleLogout(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+  res.setHeader('Set-Cookie', clearSessionCookie());
+  return res.status(200).json({ ok: true });
+}
 
 const TIERS = ['S', 'A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F'];
 const REGIONS = [
@@ -204,6 +250,11 @@ async function writeAudit({ url, key, role, method, table, rowId, summary, ipHas
 export default async function handler(req, res) {
   // ต้องไม่มี cache ทุกกรณี (รวม 401/429/500) ไม่ให้ CDN แคชผลลัพธ์ที่มีข้อมูลภายใน
   res.setHeader('Cache-Control', 'no-store');
+
+  // route จาก rewrite: login/logout ใช้ไฟล์นี้แทน admin-login.js / admin-logout.js
+  const op = req.query && req.query.op;
+  if (op === 'login') return handleLogin(req, res);
+  if (op === 'logout') return handleLogout(req, res);
 
   const SUPABASE_URL = process.env.SUPABASE_URL;
   const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY;
