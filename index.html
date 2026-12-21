@@ -1257,6 +1257,8 @@ const LOW_POINTS_IMG='https://i.postimg.cc/9fsS7Ws7/845844097-28722740970726029-
 const MID_POINTS_IMG='https://i.postimg.cc/cCB52fCR/845844097-28722740970726029-7656611028250855247-n-removebg-preview-(2)-(3).png';
 const HIGH_POINTS_IMG='https://i.postimg.cc/NMhJ0drN/845844097-28722740970726029-7656611028250855247-n-removebg-preview-(2)-(4).png';
 const TOP_POINTS_IMG='https://i.postimg.cc/hPC2mDdd/845844097-28722740970726029-7656611028250855247-n-removebg-preview-(2)-(6).png';
+// รูปถ้วยรางวัลตามช่วง ELO (Bronze: 0-2000)
+const ELO_BRONZE_IMG='https://i.postimg.cc/zvbdTxRQ/trophy-bronze.png';
 
 function esc(v){
   return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1483,9 +1485,12 @@ function renderEloRow(e,rank){
   const reg=esc(p.region||'TH');
   const regClass=String(p.region||'TH').replace(/[^a-zA-Z0-9_-]/g,'');
   const avUrl=/^https?:\/\//i.test(String(p.avatar||''))?p.avatar:'';
-  const av=avUrl
-    ?`<div class="avatar"><img src="${esc(avUrl)}" alt="${playerName}" width="56" height="56" loading="lazy" decoding="async"></div>`
-    :`<div class="avatar">${esc((p.name?.[0]||'?').toUpperCase())}</div>`;
+  const eloImg=getEloImg(e.elo);
+  const av=eloImg
+    ?`<div class="avatar avatar-lockedimg avatar-ptsup"><img src="${eloImg}" alt="${playerName}" width="56" height="56" loading="lazy" decoding="async"></div>`
+    :(avUrl
+      ?`<div class="avatar"><img src="${esc(avUrl)}" alt="${playerName}" width="56" height="56" loading="lazy" decoding="async"></div>`
+      :`<div class="avatar">${esc((p.name?.[0]||'?').toUpperCase())}</div>`);
   const modesRight=modes.map(m=>{
     const t=tiers.find(x=>String(x.player_id)===String(p.id)&&String(x.mode_id)===String(m.id));
     if(!t||!TIER_CLASS[t.tier_type]) return '';
@@ -1545,7 +1550,14 @@ function testerChipHtml(p, extraClass){
 }
 
 // รูปตามช่วงคะแนน (Low ขึ้นไป) ขยาย 1.3x — Unranked ไม่ขยาย
-const POINTS_IMGS=[LOW_POINTS_IMG,MID_POINTS_IMG,HIGH_POINTS_IMG,TOP_POINTS_IMG];
+const POINTS_IMGS=[LOW_POINTS_IMG,MID_POINTS_IMG,HIGH_POINTS_IMG,TOP_POINTS_IMG,ELO_BRONZE_IMG];
+
+// รูปถ้วยตามช่วง ELO: 0-2000 = Bronze
+function getEloImg(elo){
+  const v=Number(elo);
+  if(Number.isFinite(v) && v>=0 && v<=2000) return ELO_BRONZE_IMG;
+  return '';
+}
 
 // รูปแทน avatar: Unranked ก่อนเสมอ, แท็บ Overall: ต่ำกว่า 20 ใช้รูปคะแนนต่ำ, 20-50 ใช้รูปคะแนนกลาง
 function getAvatarImg(isUnranked, isOverall, pts){
@@ -1934,7 +1946,7 @@ function openModal(pid, rank, pts, tempPlayer){
 
   const regionLabels={'TH':'Thailand','AS':'Asia','EU':'Europe','NA':'North America'};
   const isUnranked = rank===null || rank===undefined;
-  const modalRankImg=getAvatarImg(isUnranked, isOverallView, totalPts);
+  const modalRankImg=isEloView?getEloImg(displayPts):getAvatarImg(isUnranked, isOverallView, totalPts);
 
   // สีประจำการ์ดตามอันดับ: 1 ทอง / 2 เงิน / 3 ทองแดง / อื่นๆ ทองหลัก / Unranked เทา
   const rc=isUnranked?'#6b7188':(RANK_COLORS[rank]||'#f2b93e');
