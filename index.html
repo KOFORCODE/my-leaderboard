@@ -72,7 +72,7 @@ nav{background:var(--bg1);border-bottom:1px solid var(--border);height:64px;disp
 .tab-btn.active{color:#1a1305;background:var(--accent);border-color:transparent}
 .tab-icon{font-size:1rem;display:flex;align-items:center}
 .tab-icon:empty{display:none}
-.tab-icon img{width:20px;height:20px;object-fit:contain;border-radius:3px}
+.tab-icon img{width:28px;height:28px;object-fit:contain;border-radius:3px}
 
 /* MAIN */
 main{max-width:1280px;margin:0 auto;padding:1.25rem 1.5rem 4rem}
@@ -149,8 +149,10 @@ main{max-width:1280px;margin:0 auto;padding:1.25rem 1.5rem 4rem}
 /* TIERS RIGHT */
 .tiers-col{display:flex;align-items:center;justify-content:flex-start;gap:5px;flex-wrap:nowrap;overflow:hidden;}
 .mode-tier-item{display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0}
-.mode-icon{width:30px;height:30px;border-radius:7px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:.85rem;overflow:hidden;border:1px solid var(--border2)}
-.mode-icon img{width:100%;height:100%;object-fit:cover;border-radius:6px}
+.mode-icon{width:38px;height:38px;border-radius:7px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:.85rem;overflow:hidden;border:1px solid var(--border2)}
+.mode-icon img{width:100%;height:100%;object-fit:contain;border-radius:6px}
+/* รูปโหมดแบบโปร่งใส (เช่น fox-icon): ไม่ต้องมีกรอบ/พื้นหลังให้บังรูป */
+.mode-icon:has(img),.t-row .mode-icon:has(img){background:transparent;border-color:transparent!important;box-shadow:none!important}
 .tier-mini{height:18px;min-width:30px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:.62rem;font-weight:700;border:1px solid;padding:0 4px}
 
 /* TIER COLOURS */
@@ -246,12 +248,12 @@ main{max-width:1280px;margin:0 auto;padding:1.25rem 1.5rem 4rem}
   .player-name{font-size:.85rem}
   .tiers-col{display:flex;flex-direction:row;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;overflow:visible}
   .mode-tier-item{flex-direction:column;align-items:center;gap:3px}
-  .mode-icon{width:28px;height:28px;border-radius:6px;font-size:.8rem}
+  .mode-icon{width:34px;height:34px;border-radius:6px;font-size:.8rem}
   .tier-mini{height:19px;min-width:30px;font-size:.62rem;padding:0 4px}
   .t-head-tiers{display:block;text-align:right}
   .tabs-bar{padding:.6rem .9rem;gap:8px}
   .tab-btn{flex-direction:column;justify-content:center;height:auto;min-width:72px;padding:9px 12px 10px;font-size:.66rem;gap:6px;border-radius:12px}
-  .tab-icon img{width:26px;height:26px}
+  .tab-icon img{width:34px;height:34px}
   .tab-icon{font-size:1.3rem}
   /* มือถือ: โลโก้+ช่องค้นหาอยู่แถวบน ลิงก์เมนูขึ้นแถวล่างเต็มความกว้าง ไม่ให้ทะลุขอบจอ */
   nav{height:auto;flex-wrap:wrap;padding:.6rem 1rem;row-gap:.5rem}
@@ -473,7 +475,7 @@ button.mc-uid:hover{border-color:#f2b93e55;background:#f2b93e10}
 .mc-stat-val small{font-size:.75rem;color:var(--text3);font-weight:500;margin-left:2px}
 .mc-tiers{display:flex;flex-direction:column;gap:6px;animation:mcIn .45s cubic-bezier(.22,1,.36,1) backwards;animation-delay:.17s}
 .mc-tier{display:flex;align-items:center;gap:11px;background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:9px 12px}
-.mc-tier .mode-icon{flex-shrink:0;width:34px;height:34px;border-radius:8px}
+.mc-tier .mode-icon{flex-shrink:0;width:44px;height:44px;border-radius:8px}
 .mc-tier-main{flex:1;min-width:0;text-align:left}
 .mc-tier-name{font-size:.8rem;font-weight:600;color:var(--text1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mc-bar{height:4px;background:#ffffff0e;border-radius:4px;margin-top:7px;overflow:hidden}
@@ -512,7 +514,7 @@ button.mc-share:disabled{opacity:.6;cursor:wait}
 .mc-stat-val{font-size:1.1rem;min-height:24px}
 .mc-tiers{gap:4px}
 .mc-tier{padding:5px 9px;gap:9px}
-.mc-tier .mode-icon{width:26px;height:26px}
+.mc-tier .mode-icon{width:34px;height:34px}
 .mc-tier .tier-mini{height:20px;min-width:36px;font-size:.7rem}
 .mc-tier-name{font-size:.74rem}
 /* POSTER: โปสเตอร์ตอนเปิดเว็บ (ซ่อนไว้จนกว่าจะมี URL รูปจากหน้า admin) */
