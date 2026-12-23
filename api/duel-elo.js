@@ -55,7 +55,7 @@ export default async function handler(req, res) {
       const elo = Number(row.elo);
       if (!playerId || !Number.isFinite(elo) || seen.has(playerId)) continue;
       seen.add(playerId);
-      rows.push({ player_id: playerId, elo });
+      rows.push({ player_id: playerId, elo, updated_at: row.updated_at || null });
     }
     return res.status(200).json(rows);
   } catch (e) {

@@ -1251,7 +1251,7 @@ const TIER_SCORE = {'S':100,'A+':85,'A':75,'A-':65,'B+':54,'B':46,'B-':38,'C+':3
 
 let modes=[], players=[], tiers=[], activeMode='overall';
 // Top AVEN ELO — อ่านจากตาราง duel_elo ผ่าน /api/duel-elo (จับคู่กับ players ด้วย discord_id)
-let eloRows=[], eloMap=new Map(), eloLeaderboard=[];
+let eloRows=[], eloMap=new Map(), eloTimeMap=new Map(), eloLeaderboard=[];
 let eloReady=false, eloFailed=false;
 const UNRANKED_IMG='https://i.postimg.cc/RFnks3wd/845844097-28722740970726029-7656611028250855247-n-removebg-preview-(2)-(1).png';
 const LOW_POINTS_IMG='https://i.postimg.cc/9fsS7Ws7/845844097-28722740970726029-7656611028250855247-n-removebg-preview-(2)-(2).png';
@@ -1421,22 +1421,26 @@ async function loadElo(){
     if(!r.ok) throw new Error(`HTTP ${r.status}`);
     const rows=await r.json();
     const map=new Map();
+    const timeMap=new Map();
     for(const x of rows){
       const pid=String(x.player_id);
       const elo=Number(x.elo);
       if(!Number.isFinite(elo)||map.has(pid)) continue;
       map.set(pid,elo);
+      timeMap.set(pid,String(x.updated_at||''));
     }
     eloRows=rows;
     eloMap=map;
+    eloTimeMap=timeMap;
     eloLeaderboard=players
       .filter(p=>map.has(String(p.id)))
-      .map(p=>({player_id:String(p.id),player:p,elo:map.get(String(p.id))}))
-      .sort((a,b)=>b.elo-a.elo||String(a.player?.name||'').localeCompare(String(b.player?.name||''),'th'));
+      .map(p=>({player_id:String(p.id),player:p,elo:map.get(String(p.id)),updatedAt:timeMap.get(String(p.id))||''}))
+      // ELO เท่ากัน: คนที่อยู่ในระบบ ELO ก่อน (updated_at น้อยกว่า) อยู่บน คนที่มาทีหลังอยู่ล่าง
+      .sort((a,b)=>b.elo-a.elo||String(a.updatedAt).localeCompare(String(b.updatedAt))||String(a.player?.name||'').localeCompare(String(b.player?.name||''),'th'));
     eloReady=true;
   }catch(e){
     console.warn('[elo] โหลดอันดับ ELO ไม่สำเร็จ:',e.message);
-    eloRows=[]; eloMap=new Map(); eloLeaderboard=[];
+    eloRows=[]; eloMap=new Map(); eloTimeMap=new Map(); eloLeaderboard=[];
     eloFailed=true;
   }
   if(activeMode==='elo') render();
