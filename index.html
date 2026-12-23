@@ -276,7 +276,8 @@ main{max-width:1280px;margin:0 auto;padding:1.25rem 1.5rem 4rem}
 }
 
 /* MODAL */
-.modal-backdrop{position:fixed;inset:0;background:#05060988;backdrop-filter:blur(8px);z-index:100;display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;transition:opacity .2s}
+/* ปิดไว้ตั้งแต่ต้น (display:none) กันชั้นโปร่งใสค้างอยู่แล้วกินคลิกแรก · openModal() ค่อยตั้ง display='flex' */
+.modal-backdrop{position:fixed;inset:0;background:#05060988;backdrop-filter:blur(8px);z-index:100;display:none;align-items:center;justify-content:center;padding:1rem;opacity:0;transition:opacity .2s}
 .modal-backdrop.show{opacity:1}
 .modal-card{background:#13172200;width:100%;max-width:360px;border-radius:22px;overflow:hidden;transform:translateY(20px) scale(.96);transition:transform .25s cubic-bezier(.34,1.56,.64,1);position:relative}
 .modal-backdrop.show .modal-card{transform:translateY(0) scale(1)}
