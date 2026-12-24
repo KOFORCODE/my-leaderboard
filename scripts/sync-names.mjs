@@ -78,9 +78,17 @@ async function fetchPlayers() {
   return all;
 }
 
+// Free Fire Community API v2 รับ region แค่ sg / ind / br
+function normalizeRegion(region) {
+  const r = String(region || '').toLowerCase();
+  if (r === 'ind' || r === 'india') return 'ind';
+  if (['br', 'us', 'na', 'latam'].includes(r)) return 'br';
+  return 'sg';
+}
+
 // คืน { nickname } | { error, status } — ดึงชื่อแบบเดียวกับ api/freefire-public.js
 async function lookupNickname(uid, region) {
-  const url = `${FF_BASE}/info?region=${encodeURIComponent(region)}&uid=${encodeURIComponent(uid)}`;
+  const url = `${FF_BASE}/info?region=${encodeURIComponent(normalizeRegion(region))}&uid=${encodeURIComponent(uid)}`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 15000);
   try {

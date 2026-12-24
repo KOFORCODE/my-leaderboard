@@ -21,6 +21,15 @@ function prune(map, ttl, now) {
   if (map.size > 5000) map.clear();
 }
 
+// Free Fire Community API v2 รับ region แค่ sg / ind / br
+// โดย sg ครอบคลุม SG, ID, ME, VN, TH, CIS, EU, TW, MY, PK, BD
+function normalizeRegion(region) {
+  const r = String(region || '').toLowerCase();
+  if (r === 'ind' || r === 'india') return 'ind';
+  if (['br', 'us', 'na', 'latam'].includes(r)) return 'br';
+  return 'sg';
+}
+
 function extractNickname(data) {
   const info = data?.basicInfo || data?.basicinfo || data?.data?.basicInfo || data?.data?.basicinfo;
   return info?.nickname || info?.accountName || info?.name || null;
@@ -42,7 +51,8 @@ export default async function handler(req, res) {
   }
 
   const now = Date.now();
-  const cacheKey = `${uid}:${region}`;
+  const apiRegion = normalizeRegion(region);
+  const cacheKey = `${uid}:${apiRegion}`;
 
   // 1) cache 10 นาที — ตอบซ้ำได้โดยไม่นับโควตา/ไม่ยิง upstream
   prune(cache, CACHE_TTL_MS, now);
@@ -75,7 +85,7 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: 'โควต้าค้นหา Free Fire วันนี้เต็มแล้ว กรุณาลองใหม่พรุ่งนี้' });
   }
 
-  const url = `${FREEFIRE_API_BASE}/info?region=${encodeURIComponent(region)}&uid=${encodeURIComponent(uid)}`;
+  const url = `${FREEFIRE_API_BASE}/info?region=${encodeURIComponent(apiRegion)}&uid=${encodeURIComponent(uid)}`;
 
   try {
     const ctrl = new AbortController();
