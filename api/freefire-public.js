@@ -1,6 +1,5 @@
 
-import { clientIp } from './_login-limit.js';
-import { acquireFreefireQuota } from './_freefire-limit.js';
+import { clientIp, hitLimit } from './_login-limit.js';
 
 const FREEFIRE_API_BASE = 'https://developers.freefirecommunity.com/api/v1';
 
@@ -12,6 +11,8 @@ const RATE_LIMIT_PER_UID_MS = 15000; // UID เดิมห้ามยิงถ
 // cache 10 นาที ลดการเรียก upstream ซ้ำ
 const CACHE_TTL_MS = 10 * 60 * 1000;
 const cache = new Map(); // key: `${uid}:${region}` -> { nickname, uid, ts }
+
+const DAILY_LIMIT = Number(process.env.FREEFIRE_DAILY_LIMIT) || 800;
 
 function prune(map, ttl, now) {
   if (map.size <= 5000) return;
@@ -77,10 +78,11 @@ export default async function handler(req, res) {
   lastRequestByIp.set(ip, now);
   lastRequestByUid.set(uid, now);
 
-  // 3) โควต้ารวมต่อเดือน/นาที/ชั่วโมง ตามแพ็กเกจ Free Fire API
-  const quota = await acquireFreefireQuota();
-  if (!quota.ok) {
-    return res.status(quota.status).json({ error: quota.error });
+  // 3) โควต้ารวมต่อวัน (เก็บใน Supabase ผ่าน P1-2)
+  const day = new Date().toISOString().slice(0, 10);
+  const quota = await hitLimit(`ff:quota:${day}`, { max: DAILY_LIMIT, windowMs: 24 * 60 * 60 * 1000 });
+  if (quota.limited) {
+    return res.status(503).json({ error: 'โควต้าค้นหา Free Fire วันนี้เต็มแล้ว กรุณาลองใหม่พรุ่งนี้' });
   }
 
   const url = `${FREEFIRE_API_BASE}/info?region=${encodeURIComponent(apiRegion)}&uid=${encodeURIComponent(uid)}`;
