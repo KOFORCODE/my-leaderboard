@@ -10,22 +10,28 @@
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta property="og:site_name" content="AVEN TIER">
 <meta property="og:locale" content="th_TH">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AVEN TIER","alternateName":"AVEN TIER — Free Fire Tier List","url":"https://aventier.vercel.app/","inLanguage":"th","publisher":{"@type":"Organization","name":"AVEN TIER","url":"https://aventier.vercel.app/","logo":{"@type":"ImageObject","url":"https://i.postimg.cc/pX75NqQp/333407178686439927.jpg"}}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AVEN TIER","alternateName":"AVEN TIER — Free Fire Tier List","url":"https://aventier.vercel.app/","inLanguage":"th","publisher":{"@type":"Organization","name":"AVEN TIER","url":"https://aventier.vercel.app/","logo":{"@type":"ImageObject","url":"https://aventier.vercel.app/logo.png","width":512,"height":512}}}</script>
 <meta property="og:title" content="Free Fire Tier List — อันดับผู้เล่น | AVEN TIER">
 <meta property="og:description" content="AVEN TIER — ดูอันดับ Free Fire Tier List แนวตั้งของผู้เล่นทุกโหมด ค้นหาผู้เล่นด้วยชื่อหรือ UID พร้อม Tier ล่าสุดและอันดับ Overall">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://aventier.vercel.app/">
-<meta property="og:image" content="https://i.postimg.cc/pX75NqQp/333407178686439927.jpg">
-<meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://aventier.vercel.app/logo.png">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="AVEN TIER logo">
+<meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Free Fire Tier List — อันดับผู้เล่น | AVEN TIER">
 <meta name="twitter:description" content="AVEN TIER — ดูอันดับ Free Fire Tier List แนวตั้งของผู้เล่นทุกโหมด ค้นหาผู้เล่นด้วยชื่อหรือ UID พร้อม Tier ล่าสุดและอันดับ Overall">
-<meta name="twitter:image" content="https://i.postimg.cc/pX75NqQp/333407178686439927.jpg">
-<meta name="theme-color" content="#071324">
+<meta name="twitter:image" content="https://aventier.vercel.app/logo.png">
+<meta name="theme-color" content="#0e0f13">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="apple-touch-icon" href="https://i.postimg.cc/pX75NqQp/333407178686439927.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/logo-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .tab-btn,.nav-link,.to-top,.modal-close,.pod{-webkit-user-select:none;user-select:none}
@@ -47,7 +53,8 @@ body{
 
 /* NAV */
 nav{background:var(--bg1);border-bottom:1px solid var(--border);height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;position:sticky;top:0;z-index:50}
-.logo{display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none}
+.logo-img{width:38px;height:38px;border-radius:10px;object-fit:cover;flex-shrink:0;display:block;box-shadow:0 0 0 1px #ffffff14,0 4px 12px -4px #f9731680}
 .logo-text{font-family:var(--font-display);font-size:1.32rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase;color:var(--text1)}
 .logo-text span{color:var(--accent)}
 .nav-center{display:flex;align-items:center;gap:4px}
@@ -413,6 +420,7 @@ body::before{content:'';position:fixed;inset:-12%;z-index:-1;pointer-events:none
 .site-foot::before{content:'';display:block;height:1px;max-width:220px;margin:0 auto 1.1rem;background:linear-gradient(90deg,transparent,#f2b93e55,transparent)}
 .site-foot b{font-family:var(--font-display);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text2)}
 .site-foot b span{color:var(--accent)}
+.site-foot .foot-logo{width:26px;height:26px;border-radius:7px;object-fit:cover;vertical-align:middle;margin-right:7px;box-shadow:0 0 0 1px #ffffff14}
 .site-foot .dot{margin:0 8px;opacity:.5}
 
 @media(prefers-reduced-motion:reduce){
@@ -961,7 +969,8 @@ body.christmas ::selection{background:#DC262655;color:#fff}
 <div class="scroll-progress" id="scrollProg"></div>
 
 <nav>
-  <div class="logo">
+  <a class="logo" href="/" aria-label="AVEN TIER หน้าแรก">
+    <img class="logo-img" src="/logo.png" alt="AVEN TIER logo" width="38" height="38">
     <svg class="santa-hat logo-hat" viewBox="0 0 64 46" aria-hidden="true">
       <path class="sh-red" d="M9 32C12 15 31 4 52 10c-13 2-26 10-30 22Z"/>
       <path class="sh-shade" d="M22 32c6-9 15-15 27-18-11 4-20 10-25 18Z"/>
@@ -969,7 +978,7 @@ body.christmas ::selection{background:#DC262655;color:#fff}
       <circle class="sh-white" cx="53" cy="10" r="6"/>
     </svg>
     <div class="logo-text"><span>AVEN</span> TIER</div>
-  </div>
+  </a>
   <div class="nav-center">
     <a class="nav-link" href="/rankings" id="rankingsLink">Rankings</a>
     <a class="nav-link" href="#" target="_blank" rel="noopener" id="discordLink">Discord</a>
@@ -1057,7 +1066,7 @@ body.christmas ::selection{background:#DC262655;color:#fff}
 </main>
 
 <footer class="site-foot">
-  <b><span>AVEN</span> TIER</b><span class="dot">·</span>Free Fire Tier List
+  <b><img class="foot-logo" src="/logo.png" alt="" width="26" height="26"><span>AVEN</span> TIER</b><span class="dot">·</span>Free Fire Tier List
 </footer>
 
 <button type="button" class="to-top" id="toTop" aria-label="กลับขึ้นบน" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>

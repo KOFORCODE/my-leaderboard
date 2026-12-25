@@ -1,0 +1,16 @@
+{
+  "name": "AVEN TIER — Free Fire Tier List",
+  "short_name": "AVEN TIER",
+  "description": "AVEN TIER — ดูอันดับ Free Fire Tier List แนวตั้งของผู้เล่นทุกโหมด",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#08090d",
+  "theme_color": "#0e0f13",
+  "lang": "th",
+  "icons": [
+    { "src": "/logo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/logo.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

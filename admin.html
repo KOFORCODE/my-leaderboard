@@ -6,6 +6,8 @@
 <title>Admin — AVEN TIER</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -29,7 +31,9 @@ body{background:var(--bg0);color:var(--text1);font-family:'Segoe UI',system-ui,s
 /* APP */
 #app{display:none}
 nav{background:var(--bg1);border-bottom:1px solid var(--border);height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 1.5rem;position:sticky;top:0;z-index:50}
-.logo{font-size:1rem;font-weight:700}.logo span{color:var(--accent)}
+.logo{font-size:1rem;font-weight:700;display:flex;align-items:center;gap:8px}.logo span{color:var(--accent)}
+.logo-img{width:30px;height:30px;border-radius:8px;object-fit:cover;display:block;flex-shrink:0;box-shadow:0 0 0 1px #ffffff14}
+.login-logo{width:72px;height:72px;border-radius:18px;object-fit:cover;display:block;margin:0 auto 16px;box-shadow:0 0 0 1px #ffffff14,0 10px 24px -8px #f9731680}
 .badge-admin{background:#e8b84b22;color:var(--accent);border:1px solid #e8b84b33;padding:3px 10px;border-radius:5px;font-size:0.72rem;font-weight:700}
 .btn-logout{background:none;border:1px solid var(--border2);color:var(--text3);padding:5px 12px;border-radius:7px;font-size:0.8rem;cursor:pointer}
 .btn-logout:hover{color:var(--text1)}
@@ -123,6 +127,7 @@ body.readonly .edit-only{display:none!important}
 <!-- LOGIN -->
 <div id="loginScreen">
   <div class="login-card">
+    <img class="login-logo" src="/logo.png" alt="AVEN TIER logo" width="72" height="72">
     <h1>🔐 Admin Panel</h1>
     <p>AVEN TIER Tier List</p>
     <input type="password" id="pwInput" placeholder="รหัสผ่าน" onkeydown="if(event.key==='Enter')doLogin()">
@@ -135,7 +140,7 @@ body.readonly .edit-only{display:none!important}
 <div id="app">
 <nav>
   <div style="display:flex;align-items:center;gap:10px">
-    <div class="logo"><span>AVEN</span> TIER Admin</div>
+    <div class="logo"><img class="logo-img" src="/logo.png" alt="AVEN TIER logo" width="30" height="30"><span>AVEN</span> TIER Admin</div>
     <span class="badge-admin" id="roleBadge">ADMIN</span>
   </div>
   <div style="display:flex;align-items:center;gap:8px">

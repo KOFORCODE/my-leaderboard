@@ -3,7 +3,7 @@
 // ใช้ anon key อ่านข้อมูลสาธารณะเหมือนหน้าเว็บหลัก — ไม่แตะข้อมูลส่วนตัว
 
 export const SITE = 'https://aventier.vercel.app';
-export const DEFAULT_IMAGE = 'https://i.postimg.cc/pX75NqQp/333407178686439927.jpg';
+export const DEFAULT_IMAGE = `${SITE}/logo.png`;
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://qfdtnfhcdxucckxakrgu.supabase.co';
 const SUPABASE_KEY = process.env.SUPABASE_ANON || 'sb_publishable_XGA4PQ3GY1LpEmSSRTyONg_2ogqR06G';
@@ -108,7 +108,9 @@ body{margin:0;background:#08090d;color:#f4f5f9;font-family:'Inter',system-ui,-ap
 a{color:#f2b93e;text-decoration:none}
 a:hover{text-decoration:underline}
 .nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;background:#12141c;border-bottom:1px solid #ffffff18;position:sticky;top:0;z-index:5}
-.brand{font-family:'Oswald',sans-serif;font-size:20px;font-weight:600;letter-spacing:.03em;color:#f4f5f9;text-transform:uppercase}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Oswald',sans-serif;font-size:20px;font-weight:600;letter-spacing:.03em;color:#f4f5f9;text-transform:uppercase}
+.brand:hover{text-decoration:none}
+.brand img{width:34px;height:34px;border-radius:9px;object-fit:cover;display:block;flex-shrink:0;box-shadow:0 0 0 1px #ffffff14}
 .brand span{color:#f2b93e}
 .links{display:flex;gap:18px;font-size:14px;font-weight:600}
 .links a{color:#8d93a8}
@@ -167,11 +169,16 @@ export function layout({ title, description, canonical, image, jsonld = '', body
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(canonical)}">
 <meta property="og:image" content="${esc(image)}">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${esc(image)}">
-<meta name="theme-color" content="#e8b84b">
+<meta name="theme-color" content="#0e0f13">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/logo-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@600;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
@@ -180,7 +187,7 @@ ${jsonld}
 </head>
 <body>
 <header class="nav">
-  <a class="brand" href="/"><span>AVEN</span> TIER</a>
+  <a class="brand" href="/"><img src="/logo.png" alt="AVEN TIER logo" width="34" height="34"><span>AVEN</span> TIER</a>
   <nav class="links">
     <a href="/rankings">Rankings</a>
     <a href="/">Tier List</a>
