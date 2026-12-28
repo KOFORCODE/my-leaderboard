@@ -1268,8 +1268,10 @@ const LOW_POINTS_IMG='https://i.postimg.cc/9fsS7Ws7/845844097-28722740970726029-
 const MID_POINTS_IMG='https://i.postimg.cc/cCB52fCR/845844097-28722740970726029-7656611028250855247-n-removebg-preview-(2)-(3).png';
 const HIGH_POINTS_IMG='https://i.postimg.cc/NMhJ0drN/845844097-28722740970726029-7656611028250855247-n-removebg-preview-(2)-(4).png';
 const TOP_POINTS_IMG='https://i.postimg.cc/hPC2mDdd/845844097-28722740970726029-7656611028250855247-n-removebg-preview-(2)-(6).png';
-// รูปถ้วยรางวัลตามช่วง ELO (Bronze: 0-2000)
+// รูปถ้วยรางวัลตามช่วง ELO (Bronze: 0-2000, Silver: 2001-3000, Silver+: 3001-4000)
 const ELO_BRONZE_IMG='https://i.postimg.cc/zvbdTxRQ/trophy-bronze.png';
+const ELO_SILVER_IMG='https://i.postimg.cc/vmsKXtzq/trophy-silver.png';
+const ELO_SILVER_HIGH_IMG='https://i.postimg.cc/vmsKXtzq/trophy-silver.png';
 
 function esc(v){
   return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1565,12 +1567,15 @@ function testerChipHtml(p, extraClass){
 }
 
 // รูปตามช่วงคะแนน (Low ขึ้นไป) ขยาย 1.3x — Unranked ไม่ขยาย
-const POINTS_IMGS=[LOW_POINTS_IMG,MID_POINTS_IMG,HIGH_POINTS_IMG,TOP_POINTS_IMG,ELO_BRONZE_IMG];
+const POINTS_IMGS=[LOW_POINTS_IMG,MID_POINTS_IMG,HIGH_POINTS_IMG,TOP_POINTS_IMG,ELO_BRONZE_IMG,ELO_SILVER_IMG,ELO_SILVER_HIGH_IMG];
 
-// รูปถ้วยตามช่วง ELO: 0-2000 = Bronze
+// รูปถ้วยตามช่วง ELO: 0-2000 = Bronze, 2001-3000 = Silver, 3001-4000 = Silver
 function getEloImg(elo){
   const v=Number(elo);
-  if(Number.isFinite(v) && v>=0 && v<=2000) return ELO_BRONZE_IMG;
+  if(!Number.isFinite(v) || v<0) return '';
+  if(v<=2000) return ELO_BRONZE_IMG;
+  if(v<=3000) return ELO_SILVER_IMG;
+  if(v<=4000) return ELO_SILVER_HIGH_IMG;
   return '';
 }
 
